@@ -1,356 +1,565 @@
+import * as THREE from "three";
 
-import * as THREE from 'three';
+const prefersReducedMotion = window.matchMedia(
+  "(prefers-reduced-motion: reduce)"
+).matches;
 
-// ==========================================
-// CONFIGURATION
-// ==========================================
+const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
 
-const CONFIG = {
-    particleCount: window.innerWidth < 768 ? 700 : 1500,
-    particleArea: 35,
-    rotationSpeed: 0.00015,
-    mouseInfluence: 0.035,
-    cardTilt: 8
+// ======================================================
+// THREE.JS — AMBIENTE HOLOGRÁFICO
+// ======================================================
+
+const threeCanvas = document.querySelector("#three-canvas");
+
+let scene;
+let camera;
+let renderer;
+let particles;
+let crystal;
+let crystalSecondary;
+let animationFrame;
+
+const mouse = {
+  x: 0,
+  y: 0,
+  targetX: 0,
+  targetY: 0
 };
 
-const isMobile = window.matchMedia('(pointer: coarse)').matches;
-const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function initializeThree() {
+  if (!threeCanvas || prefersReducedMotion) return;
 
-// ==========================================
-// THREE.JS SCENE
-// ==========================================
-
-const canvas = document.querySelector('#three-canvas');
-
-let scene, camera, renderer;
-let particles, core, coreGlow;
-let animationFrame;
-let mouseX = 0;
-let mouseY = 0;
-let targetX = 0;
-let targetY = 0;
-
-function initThree() {
-    if (!canvas) return;
-
+  try {
     scene = new THREE.Scene();
 
     camera = new THREE.PerspectiveCamera(
-        65,
-        window.innerWidth / window.innerHeight,
-        0.1,
-        1000
+      65,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      1000
     );
 
-    camera.position.z = 12;
+    camera.position.z = 45;
 
-    try {
-        renderer = new THREE.WebGLRenderer({
-            canvas,
-            alpha: true,
-            antialias: !isMobile,
-            powerPreference: 'high-performance'
-        });
-    } catch (error) {
-        console.error('Three.js initialization failed:', error);
-        return;
+    renderer = new THREE.WebGLRenderer({
+      canvas: threeCanvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "low-power"
+    });
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, 1.7)
+    );
+
+    renderer.setSize(
+      window.innerWidth,
+      window.innerHeight
+    );
+
+    renderer.setClearColor(0x000000, 0);
+
+    // Partículas ambientais
+    const particleCount = 900;
+    const positions = new Float32Array(particleCount * 3);
+    const colors = new Float32Array(particleCount * 3);
+
+    const colorOptions = [
+      new THREE.Color("#65f5ff"),
+      new THREE.Color("#55aaff"),
+      new THREE.Color("#bd8aff")
+    ];
+
+    for (let i = 0; i < particleCount; i++) {
+      const index = i * 3;
+
+      positions[index] = (Math.random() - 0.5) * 100;
+      positions[index + 1] = (Math.random() - 0.5) * 65;
+      positions[index + 2] = (Math.random() - 0.5) * 60;
+
+      const color = colorOptions[
+        Math.floor(Math.random() * colorOptions.length)
+      ];
+
+      colors[index] = color.r;
+      colors[index + 1] = color.g;
+      colors[index + 2] = color.b;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    renderer.setSize(window.innerWidth, window.innerHeight);
+    const particleGeometry = new THREE.BufferGeometry();
 
-    // Particle field
-    const geometry = new THREE.BufferGeometry();
-    const positions = new Float32Array(CONFIG.particleCount * 3);
+    particleGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(positions, 3)
+    );
 
-    for (let i = 0; i < CONFIG.particleCount; i++) {
-        const index = i * 3;
-
-        positions[index] = (Math.random() - 0.5) * CONFIG.particleArea;
-        positions[index + 1] = (Math.random() - 0.5) * CONFIG.particleArea;
-        positions[index + 2] = (Math.random() - 0.5) * CONFIG.particleArea;
-    }
-
-    geometry.setAttribute(
-        'position',
-        new THREE.BufferAttribute(positions, 3)
+    particleGeometry.setAttribute(
+      "color",
+      new THREE.BufferAttribute(colors, 3)
     );
 
     const particleMaterial = new THREE.PointsMaterial({
-        color: 0x00eaff,
-        size: 0.035,
-        transparent: true,
-        opacity: 0.75,
-        blending: THREE.AdditiveBlending,
-        depthWrite: false
+      size: 0.13,
+      vertexColors: true,
+      transparent: true,
+      opacity: 0.75,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
     });
 
-    particles = new THREE.Points(geometry, particleMaterial);
+    particles = new THREE.Points(
+      particleGeometry,
+      particleMaterial
+    );
+
     scene.add(particles);
 
-    // Main energy core
-    const coreGeometry = new THREE.IcosahedronGeometry(2.1, 2);
+    // Cristal geométrico principal
+    const crystalGeometry = new THREE.IcosahedronGeometry(8, 1);
 
-    const coreMaterial = new THREE.MeshBasicMaterial({
-        color: 0x246bff,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.32
+    const crystalMaterial = new THREE.MeshBasicMaterial({
+      color: 0x65f5ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.45
     });
 
-    core = new THREE.Mesh(coreGeometry, coreMaterial);
-    core.position.set(5, 0, -3);
-    scene.add(core);
+    crystal = new THREE.Mesh(
+      crystalGeometry,
+      crystalMaterial
+    );
 
-    // Secondary energy shell
-    const shellGeometry = new THREE.IcosahedronGeometry(2.8, 1);
+    crystal.position.set(18, 3, -12);
+    scene.add(crystal);
 
-    const shellMaterial = new THREE.MeshBasicMaterial({
-        color: 0x9d4dff,
-        wireframe: true,
-        transparent: true,
-        opacity: 0.13
+    // Cristal secundário
+    const secondaryGeometry = new THREE.OctahedronGeometry(5, 1);
+
+    const secondaryMaterial = new THREE.MeshBasicMaterial({
+      color: 0xbd8aff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.35
     });
 
-    coreGlow = new THREE.Mesh(shellGeometry, shellMaterial);
-    coreGlow.position.copy(core.position);
-    scene.add(coreGlow);
+    crystalSecondary = new THREE.Mesh(
+      secondaryGeometry,
+      secondaryMaterial
+    );
 
-    // Ambient lighting
-    scene.add(new THREE.AmbientLight(0x4466aa, 1.5));
-
-    const pointLight = new THREE.PointLight(0x00eaff, 8, 30);
-    pointLight.position.set(5, 3, 5);
-    scene.add(pointLight);
+    crystalSecondary.position.set(-22, -9, -18);
+    scene.add(crystalSecondary);
 
     animateThree();
+  } catch (error) {
+    console.error("[Three.js] Falha ao inicializar:", error);
+  }
 }
 
 function animateThree() {
-    if (!renderer || document.hidden) {
-        animationFrame = null;
-        return;
-    }
+  animationFrame = requestAnimationFrame(animateThree);
 
-    animationFrame = requestAnimationFrame(animateThree);
+  mouse.x += (mouse.targetX - mouse.x) * 0.035;
+  mouse.y += (mouse.targetY - mouse.y) * 0.035;
 
-    const time = performance.now() * 0.001;
+  if (particles) {
+    particles.rotation.y += 0.00035;
+    particles.rotation.x += 0.00012;
+  }
 
-    targetX += (mouseX - targetX) * 0.035;
-    targetY += (mouseY - targetY) * 0.035;
+  if (crystal) {
+    crystal.rotation.x += 0.002;
+    crystal.rotation.y += 0.003;
+  }
 
-    if (particles) {
-        particles.rotation.y += CONFIG.rotationSpeed;
-        particles.rotation.x += CONFIG.rotationSpeed * 0.4;
+  if (crystalSecondary) {
+    crystalSecondary.rotation.x -= 0.002;
+    crystalSecondary.rotation.y += 0.002;
+  }
 
-        particles.position.x = targetX * CONFIG.mouseInfluence;
-        particles.position.y = -targetY * CONFIG.mouseInfluence;
-    }
+  camera.position.x = mouse.x * 2.5;
+  camera.position.y = -mouse.y * 2.5;
+  camera.lookAt(0, 0, 0);
 
-    if (core) {
-        core.rotation.x += 0.0015;
-        core.rotation.y += 0.0025;
-        core.rotation.z = Math.sin(time * 0.4) * 0.1;
-        core.scale.setScalar(1 + Math.sin(time * 1.5) * 0.035);
-    }
-
-    if (coreGlow) {
-        coreGlow.rotation.x -= 0.001;
-        coreGlow.rotation.y -= 0.0015;
-    }
-
-    camera.position.x += (targetX * 0.4 - camera.position.x) * 0.015;
-    camera.position.y += (-targetY * 0.3 - camera.position.y) * 0.015;
-    camera.lookAt(0, 0, 0);
-
-    renderer.render(scene, camera);
+  renderer.render(scene, camera);
 }
 
 function resizeThree() {
-    if (!camera || !renderer) return;
+  if (!renderer || !camera) return;
 
-    camera.aspect = window.innerWidth / window.innerHeight;
-    camera.updateProjectionMatrix();
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
 
-    renderer.setSize(window.innerWidth, window.innerHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, 1.7)
+  );
 }
 
-if (!reducedMotion) {
-    initThree();
+initializeThree();
+
+window.addEventListener("resize", resizeThree);
+
+// ======================================================
+// RASTRO DE PARTÍCULAS DO MOUSE
+// ======================================================
+
+const trailCanvas = document.querySelector("#vfx-trail");
+const trailContext = trailCanvas?.getContext("2d");
+
+const trailParticles = [];
+
+const trailColors = [
+  "#65f5ff",
+  "#55aaff",
+  "#bd8aff",
+  "#ffffff"
+];
+
+let lastTrailTime = 0;
+let lastPointerPosition = null;
+
+function resizeTrail() {
+  if (!trailCanvas || !trailContext) return;
+
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+  trailCanvas.width = Math.round(window.innerWidth * dpr);
+  trailCanvas.height = Math.round(window.innerHeight * dpr);
+
+  trailCanvas.style.width = `${window.innerWidth}px`;
+  trailCanvas.style.height = `${window.innerHeight}px`;
+
+  trailContext.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-window.addEventListener('resize', resizeThree);
+function createParticle(x, y, options = {}) {
+  const burst = options.burst || false;
 
-// ==========================================
-// MOUSE TRACKING
-// ==========================================
+  const angle = Math.random() * Math.PI * 2;
+  const speed = burst
+    ? Math.random() * 5 + 1
+    : Math.random() * 1.5 + 0.3;
 
-const cursorGlow = document.querySelector('#cursor-glow');
-const cursorDot = document.querySelector('#cursor-dot');
+  trailParticles.push({
+    x,
+    y,
+    vx: Math.cos(angle) * speed,
+    vy: Math.sin(angle) * speed,
+    size: burst
+      ? Math.random() * 3.5 + 1
+      : Math.random() * 2.5 + 0.8,
+    life: burst ? 1 : 0.8,
+    decay: burst
+      ? Math.random() * 0.025 + 0.018
+      : Math.random() * 0.035 + 0.025,
+    color: trailColors[
+      Math.floor(Math.random() * trailColors.length)
+    ],
+    gravity: burst ? 0.025 : 0.008
+  });
 
-if (!isMobile) {
-    window.addEventListener('mousemove', (event) => {
-        mouseX = (event.clientX / window.innerWidth) * 2 - 1;
-        mouseY = (event.clientY / window.innerHeight) * 2 - 1;
-
-        if (cursorGlow) {
-            cursorGlow.style.left = `${event.clientX}px`;
-            cursorGlow.style.top = `${event.clientY}px`;
-        }
-
-        if (cursorDot) {
-            cursorDot.style.left = `${event.clientX}px`;
-            cursorDot.style.top = `${event.clientY}px`;
-        }
-    });
+  if (trailParticles.length > 240) {
+    trailParticles.splice(0, trailParticles.length - 240);
+  }
 }
 
-// ==========================================
-// CURSOR HOVER EFFECT
-// ==========================================
-
-document.querySelectorAll('a, button, .interactive-card').forEach(element => {
-    element.addEventListener('mouseenter', () => {
-        document.body.classList.add('cursor-hover');
-    });
-
-    element.addEventListener('mouseleave', () => {
-        document.body.classList.remove('cursor-hover');
-    });
-});
-
-// ==========================================
-// 3D CARD TILT + LIGHT FOLLOW
-// ==========================================
-
-if (!isMobile && !reducedMotion) {
-    document.querySelectorAll('.interactive-card').forEach(card => {
-        card.addEventListener('mousemove', (event) => {
-            const rect = card.getBoundingClientRect();
-
-            const x = event.clientX - rect.left;
-            const y = event.clientY - rect.top;
-
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-
-            const rotateX = ((y - centerY) / centerY) * -CONFIG.cardTilt;
-            const rotateY = ((x - centerX) / centerX) * CONFIG.cardTilt;
-
-            card.style.transform =
-                `perspective(900px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
-
-            card.style.setProperty('--mouse-x', `${x}px`);
-            card.style.setProperty('--mouse-y', `${y}px`);
-        });
-
-        card.addEventListener('mouseleave', () => {
-            card.style.transform =
-                'perspective(900px) rotateX(0deg) rotateY(0deg)';
-        });
-    });
+function createBurst(x, y, amount = 22) {
+  for (let i = 0; i < amount; i++) {
+    createParticle(x, y, { burst: true });
+  }
 }
 
-// ==========================================
-// MAGNETIC BUTTONS
-// ==========================================
+function updateTrail() {
+  if (!trailContext) return;
 
-if (!isMobile && !reducedMotion) {
-    document.querySelectorAll('.magnetic').forEach(button => {
-        button.addEventListener('mousemove', (event) => {
-            const rect = button.getBoundingClientRect();
+  trailContext.clearRect(
+    0,
+    0,
+    window.innerWidth,
+    window.innerHeight
+  );
 
-            const x = event.clientX - rect.left - rect.width / 2;
-            const y = event.clientY - rect.top - rect.height / 2;
+  for (let i = trailParticles.length - 1; i >= 0; i--) {
+    const particle = trailParticles[i];
 
-            button.style.transform =
-                `translate(${x * 0.12}px, ${y * 0.18}px)`;
-        });
+    particle.x += particle.vx;
+    particle.y += particle.vy;
 
-        button.addEventListener('mouseleave', () => {
-            button.style.transform = 'translate(0, 0)';
-        });
-    });
+    particle.vx *= 0.975;
+    particle.vy *= 0.975;
+    particle.vy += particle.gravity;
+
+    particle.life -= particle.decay;
+
+    if (particle.life <= 0) {
+      trailParticles.splice(i, 1);
+      continue;
+    }
+
+    trailContext.globalAlpha = Math.max(0, particle.life);
+    trailContext.fillStyle = particle.color;
+    trailContext.shadowBlur = 12;
+    trailContext.shadowColor = particle.color;
+
+    trailContext.beginPath();
+
+    trailContext.arc(
+      particle.x,
+      particle.y,
+      particle.size * particle.life,
+      0,
+      Math.PI * 2
+    );
+
+    trailContext.fill();
+  }
+
+  trailContext.globalAlpha = 1;
+  trailContext.shadowBlur = 0;
+
+  requestAnimationFrame(updateTrail);
 }
 
-// ==========================================
-// SCROLL REVEAL
-// ==========================================
+if (!isTouchDevice && !prefersReducedMotion) {
+  resizeTrail();
+  updateTrail();
 
-const revealElements = document.querySelectorAll(
-    '.section-heading, .about-intro, .about-panel, .skill-card, .project-card, .contact-section > p'
+  window.addEventListener("resize", resizeTrail);
+
+  window.addEventListener("pointermove", (event) => {
+    const now = performance.now();
+
+    mouse.targetX = (event.clientX / window.innerWidth - 0.5) * 2;
+    mouse.targetY = (event.clientY / window.innerHeight - 0.5) * 2;
+
+    if (now - lastTrailTime < 16) return;
+
+    lastTrailTime = now;
+
+    const x = event.clientX;
+    const y = event.clientY;
+
+    createParticle(x, y);
+
+    if (lastPointerPosition) {
+      const distance = Math.hypot(
+        x - lastPointerPosition.x,
+        y - lastPointerPosition.y
+      );
+
+      if (distance > 20) {
+        createParticle(x, y);
+      }
+    }
+
+    lastPointerPosition = { x, y };
+  });
+
+  window.addEventListener("pointerdown", (event) => {
+    createBurst(event.clientX, event.clientY, 16);
+  });
+}
+
+// ======================================================
+// CURSOR PERSONALIZADO
+// ======================================================
+
+const cursorGlow = document.querySelector("#cursor-glow");
+const cursorDot = document.querySelector("#cursor-dot");
+
+let cursorX = 0;
+let cursorY = 0;
+let glowX = 0;
+let glowY = 0;
+
+if (!isTouchDevice && !prefersReducedMotion) {
+  window.addEventListener("pointermove", (event) => {
+    cursorX = event.clientX;
+    cursorY = event.clientY;
+
+    if (cursorDot) {
+      cursorDot.style.left = `${cursorX}px`;
+      cursorDot.style.top = `${cursorY}px`;
+    }
+  });
+
+  function animateCursor() {
+    glowX += (cursorX - glowX) * 0.18;
+    glowY += (cursorY - glowY) * 0.18;
+
+    if (cursorGlow) {
+      cursorGlow.style.left = `${glowX}px`;
+      cursorGlow.style.top = `${glowY}px`;
+    }
+
+    requestAnimationFrame(animateCursor);
+  }
+
+  animateCursor();
+}
+
+// ======================================================
+// INTERAÇÃO CRISTAL ENERGÉTICO
+// ======================================================
+
+const interactiveElements = document.querySelectorAll(
+  ".interactive-card, .magnetic, .nav-link"
 );
 
-revealElements.forEach(element => {
-    element.classList.add('reveal');
+interactiveElements.forEach((element) => {
+  element.addEventListener("pointerenter", (event) => {
+    document.body.classList.add("cursor-hover");
+
+    if (
+      element.classList.contains("interactive-card") &&
+      !isTouchDevice &&
+      !prefersReducedMotion
+    ) {
+      element.classList.remove("crystal-hit");
+
+      // Reinicia a animação de impacto.
+      void element.offsetWidth;
+
+      element.classList.add("crystal-hit");
+
+      createBurst(event.clientX, event.clientY, 24);
+    }
+  });
+
+  element.addEventListener("pointerleave", () => {
+    document.body.classList.remove("cursor-hover");
+  });
+
+  element.addEventListener("pointermove", (event) => {
+    if (!element.classList.contains("interactive-card")) return;
+
+    const rect = element.getBoundingClientRect();
+
+    const x = event.clientX - rect.left;
+    const y = event.clientY - rect.top;
+
+    element.style.setProperty("--mouse-x", `${x}px`);
+    element.style.setProperty("--mouse-y", `${y}px`);
+  });
+
+  element.addEventListener("animationend", (event) => {
+    if (event.animationName === "crystal-impact") {
+      element.classList.remove("crystal-hit");
+    }
+  });
 });
 
-const revealObserver = new IntersectionObserver((entries, observer) => {
-    entries.forEach(entry => {
-        if (entry.isIntersecting) {
-            entry.target.classList.add('visible');
-            observer.unobserve(entry.target);
-        }
+// ======================================================
+// EFEITO MAGNÉTICO NOS BOTÕES
+// ======================================================
+
+if (!isTouchDevice && !prefersReducedMotion) {
+  document.querySelectorAll(".magnetic").forEach((element) => {
+    element.addEventListener("pointermove", (event) => {
+      const rect = element.getBoundingClientRect();
+
+      const x = event.clientX - rect.left - rect.width / 2;
+      const y = event.clientY - rect.top - rect.height / 2;
+
+      element.style.transform =
+        `translate(${x * 0.12}px, ${y * 0.12}px)`;
     });
-}, {
-    threshold: 0.12
-});
 
-revealElements.forEach(element => {
-    revealObserver.observe(element);
-});
+    element.addEventListener("pointerleave", () => {
+      element.style.transform = "";
+    });
+  });
+}
 
-// ==========================================
-// ACTIVE NAVIGATION
-// ==========================================
+// ======================================================
+// REVELAÇÃO DE ELEMENTOS NO SCROLL
+// ======================================================
 
-const sections = document.querySelectorAll('main section[id]');
-const navLinks = document.querySelectorAll('.nav-link');
+const revealElements = document.querySelectorAll(".reveal");
 
-const sectionObserver = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
+if ("IntersectionObserver" in window) {
+  const revealObserver = new IntersectionObserver(
+    (entries, observer) => {
+      entries.forEach((entry) => {
         if (!entry.isIntersecting) return;
 
-        navLinks.forEach(link => {
-            link.classList.toggle(
-                'active',
-                link.getAttribute('href') === `#${entry.target.id}`
-            );
-        });
-    });
-}, {
-    threshold: 0.35
-});
-
-sections.forEach(section => {
-    sectionObserver.observe(section);
-});
-
-// ==========================================
-// DOCUMENT VISIBILITY
-// ==========================================
-
-document.addEventListener('visibilitychange', () => {
-    if (!renderer) return;
-
-    if (document.hidden) {
-        if (animationFrame !== null) {
-            cancelAnimationFrame(animationFrame);
-            animationFrame = null;
-        }
-    } else if (animationFrame === null && !reducedMotion) {
-        animateThree();
+        entry.target.classList.add("visible");
+        observer.unobserve(entry.target);
+      });
+    },
+    {
+      threshold: 0.12,
+      rootMargin: "0px 0px -35px 0px"
     }
+  );
+
+  revealElements.forEach((element) => {
+    revealObserver.observe(element);
+  });
+} else {
+  revealElements.forEach((element) => {
+    element.classList.add("visible");
+  });
+}
+
+// ======================================================
+// NAVEGAÇÃO ATIVA
+// ======================================================
+
+const sections = document.querySelectorAll("main section[id]");
+const navigationLinks = document.querySelectorAll(".nav-link");
+
+if ("IntersectionObserver" in window) {
+  const sectionObserver = new IntersectionObserver(
+    (entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+
+        navigationLinks.forEach((link) => {
+          const active = link.getAttribute("href") === `#${entry.target.id}`;
+
+          link.classList.toggle("active", active);
+        });
+      });
+    },
+    {
+      rootMargin: "-35% 0px -55% 0px"
+    }
+  );
+
+  sections.forEach((section) => {
+    sectionObserver.observe(section);
+  });
+}
+
+// ======================================================
+// ANO AUTOMÁTICO
+// ======================================================
+
+const currentYear = document.querySelector("#current-year");
+
+if (currentYear) {
+  currentYear.textContent = new Date().getFullYear();
+}
+
+// ======================================================
+// DESEMPENHO E VISIBILIDADE
+// ======================================================
+
+document.addEventListener("visibilitychange", () => {
+  if (!renderer) return;
+
+  if (document.hidden) {
+    cancelAnimationFrame(animationFrame);
+  } else if (!prefersReducedMotion) {
+    animateThree();
+  }
 });
 
-// ==========================================
-// INITIALIZATION
-// ==========================================
-
-console.info(
-    '%c FERNANDO SATO | INTERACTIVE PORTFOLIO ',
-    'background:#050711;color:#00eaff;padding:10px;font-weight:bold;'
-);
-
-console.info('Three.js VFX system initialized.');
+console.info("[Portfolio] Interface holográfica inicializada.");

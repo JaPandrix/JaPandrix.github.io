@@ -1,286 +1,319 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#050711">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#071321">
+  <meta name="description" content="Portfólio profissional de Fernando Sato — tecnologia, desenvolvimento, automação e inteligência artificial.">
 
-    <meta name="description" content="Fernando Tadashi Sato — Desenvolvedor de Software, Inteligência Artificial, Automação e Aplicações 3D.">
+  <title>Fernando Sato | Digital Portfolio</title>
 
-    <title>Fernando Sato | Interactive Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@500;600;700;800&display=swap" rel="stylesheet">
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
 
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-
-    <link rel="stylesheet" href="style.css">
-
-    <script type="importmap">
+  <script type="importmap">
     {
-        "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
-        }
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"
+      }
     }
-    </script>
+  </script>
+
+  <script type="module" src="script.js"></script>
 </head>
 
 <body>
+  <div id="vfx-background" aria-hidden="true">
+    <canvas id="three-canvas"></canvas>
+    <div class="ambient-glow"></div>
+    <div class="scanlines"></div>
+  </div>
 
-    <!-- VFX BACKGROUND -->
-    <div id="vfx-background">
-        <canvas id="three-canvas"></canvas>
-        <div class="ambient-glow"></div>
-        <div class="scanlines"></div>
-    </div>
+  <canvas id="vfx-trail" aria-hidden="true"></canvas>
 
-    <!-- CUSTOM CURSOR -->
-    <div id="cursor-glow"></div>
-    <div id="cursor-dot"></div>
+  <div id="cursor-glow" aria-hidden="true"></div>
+  <div id="cursor-dot" aria-hidden="true"></div>
 
-    <!-- NAVIGATION -->
-    <header class="site-header">
-        <a href="#home" class="logo">
-            <span class="logo-bracket">[</span> FS
-            <span class="logo-bracket">]</span>
-        </a>
+  <header class="site-header">
+    <a href="#home" class="brand magnetic" aria-label="Voltar ao início">
+      <span class="brand-symbol">FS</span>
+      <span class="brand-name">FERNANDO<span>.</span></span>
+    </a>
 
-        <nav class="main-nav">
-            <a href="#home" class="nav-link active">HOME</a>
-            <a href="#about" class="nav-link">ABOUT</a>
-            <a href="#skills" class="nav-link">SKILLS</a>
-            <a href="#projects" class="nav-link">PROJECTS</a>
-            <a href="#contact" class="nav-link">CONTACT</a>
-        </nav>
+    <nav class="main-nav" aria-label="Navegação principal">
+      <a href="#home" class="nav-link active">Home</a>
+      <a href="#about" class="nav-link">Sobre</a>
+      <a href="#skills" class="nav-link">Skills</a>
+      <a href="#projects" class="nav-link">Projetos</a>
+      <a href="#contact" class="nav-link">Contato</a>
+    </nav>
 
-        <div class="header-status">
-            <span class="status-indicator"></span>
-            AVAILABLE FOR PROJECTS
+    <a href="#contact" class="header-action magnetic">Vamos conversar <span>↗</span></a>
+  </header>
+
+  <main>
+    <section id="home" class="hero section-container">
+      <div class="hero-content reveal">
+        <div class="status-label">
+          <span class="status-indicator"></span>
+          TECNOLOGIA · CRIATIVIDADE · INOVAÇÃO
         </div>
-    </header>
 
-    <main>
+        <p class="hero-eyebrow">DESENVOLVEDOR MULTIDISCIPLINAR</p>
 
-        <!-- HERO -->
-        <section id="home" class="hero section">
+        <h1>
+          Fernando
+          <span class="gradient-text">Sato.</span>
+        </h1>
 
-            <div class="hero-content">
+        <h2>Transformando ideias em experiências digitais.</h2>
 
-                <span class="eyebrow">
-                    <span class="line"></span>
-                    DIGITAL CREATOR / SOFTWARE DEVELOPER
-                </span>
+        <p class="hero-description">
+          Desenvolvimento, automação, inteligência artificial e experiências
+          interativas. Explorando tecnologia para criar soluções eficientes.
+        </p>
 
-                <h1>
-                    FERNANDO
-                    <span class="gradient-text">SATO.</span>
-                </h1>
+        <div class="hero-actions">
+          <a href="#projects" class="button button-primary magnetic">
+            Explorar projetos <span>↗</span>
+          </a>
 
-                <h2>
-                    Engineering
-                    <span class="highlight">Digital Experiences</span>
-                </h2>
+          <a href="https://github.com/JaPandrix"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="button button-secondary magnetic">
+            GitHub <span>↗</span>
+          </a>
+        </div>
 
-                <p class="hero-description">
-                    Desenvolvendo soluções com Software Engineering,
-                    Artificial Intelligence, Automation e Interactive 3D.
-                </p>
+        <div class="hero-meta">
+          <span>PYTHON</span>
+          <span>JAVASCRIPT</span>
+          <span>THREE.JS</span>
+          <span>AI / AUTOMATION</span>
+        </div>
+      </div>
 
-                <div class="hero-actions">
-                    <a href="#projects" class="btn btn-primary magnetic">
-                        EXPLORE PROJECTS <span>↗</span>
-                    </a>
+      <div class="hero-visual reveal">
+        <div class="holo-frame interactive-card">
+          <div class="holo-corner corner-top-left"></div>
+          <div class="holo-corner corner-top-right"></div>
+          <div class="holo-corner corner-bottom-left"></div>
+          <div class="holo-corner corner-bottom-right"></div>
 
-                    <a href="#about" class="btn btn-outline magnetic">
-                        DISCOVER MORE
-                    </a>
-                </div>
+          <div class="holo-orbit orbit-one"></div>
+          <div class="holo-orbit orbit-two"></div>
 
-                <div class="hero-social">
-                    <a href="https://github.com/JaPandrix" target="_blank" rel="noopener noreferrer">GITHUB ↗</a>
-                    <a href="https://www.linkedin.com/in/satofe-ai" target="_blank" rel="noopener noreferrer">LINKEDIN ↗</a>
-                </div>
+          <div class="holo-core">
+            <div class="core-ring"></div>
+            <div class="core-ring ring-two"></div>
+            <div class="core-center">FS</div>
+          </div>
 
+          <div class="holo-caption">
+            <span>CREATIVE TECHNOLOGY</span>
+            <span class="caption-line"></span>
+            <span>ONLINE / ACTIVE</span>
+          </div>
+        </div>
+
+        <div class="floating-tag tag-one">AI & AUTOMATION</div>
+        <div class="floating-tag tag-two">3D EXPERIENCE</div>
+      </div>
+    </section>
+
+    <section id="about" class="content-section section-container">
+      <div class="section-heading reveal">
+        <span class="section-index">01 / SOBRE</span>
+        <h2>Perfil <span class="gradient-text">profissional</span></h2>
+        <p>Tecnologia aplicada à criatividade e à resolução de problemas.</p>
+      </div>
+
+      <div class="about-panel interactive-card reveal">
+        <div class="about-mark">FS<span>.</span></div>
+
+        <div class="about-copy">
+          <h3>Experiência multidisciplinar.</h3>
+          <p>
+            Profissional com formação em Análise e Desenvolvimento de Sistemas
+            e experiência em design gráfico, suporte técnico e ferramentas
+            digitais.
+          </p>
+          <p>
+            Interesse em desenvolvimento web, inteligência artificial,
+            automação, aplicações 3D e criação de soluções tecnológicas.
+          </p>
+
+          <div class="about-tags">
+            <span>Desenvolvimento</span>
+            <span>Automação</span>
+            <span>Inteligência Artificial</span>
+            <span>Design Digital</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="skills" class="content-section section-container">
+      <div class="section-heading reveal">
+        <span class="section-index">02 / COMPETÊNCIAS</span>
+        <h2>Stack <span class="gradient-text">tecnológica</span></h2>
+        <p>Ferramentas e tecnologias utilizadas nos meus projetos.</p>
+      </div>
+
+      <div class="skills-grid">
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">01</span>
+          <div class="skill-icon">⌘</div>
+          <h3>Desenvolvimento</h3>
+          <p>Python, JavaScript, HTML, CSS, Node.js e PowerShell.</p>
+          <div class="skill-line"></div>
+        </article>
+
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">02</span>
+          <div class="skill-icon">◇</div>
+          <h3>3D & Game Dev</h3>
+          <p>Three.js, Blender, Unity, Construct 3 e SketchUp.</p>
+          <div class="skill-line"></div>
+        </article>
+
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">03</span>
+          <div class="skill-icon">◎</div>
+          <h3>Inteligência Artificial</h3>
+          <p>Ollama, modelos locais, agentes de IA e automação.</p>
+          <div class="skill-line"></div>
+        </article>
+
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">04</span>
+          <div class="skill-icon">▣</div>
+          <h3>Suporte & Sistemas</h3>
+          <p>Windows, diagnóstico técnico, manutenção e scripts.</p>
+          <div class="skill-line"></div>
+        </article>
+
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">05</span>
+          <div class="skill-icon">✳</div>
+          <h3>Design Digital</h3>
+          <p>Design gráfico, identidade visual e comunicação visual.</p>
+          <div class="skill-line"></div>
+        </article>
+
+        <article class="skill-card interactive-card reveal">
+          <span class="skill-number">06</span>
+          <div class="skill-icon">⌬</div>
+          <h3>Ferramentas</h3>
+          <p>Git, GitHub, VS Code, Azure e ferramentas de produtividade.</p>
+          <div class="skill-line"></div>
+        </article>
+      </div>
+    </section>
+
+    <section id="projects" class="content-section section-container">
+      <div class="section-heading reveal">
+        <span class="section-index">03 / PORTFÓLIO</span>
+        <h2>Projetos em <span class="gradient-text">destaque</span></h2>
+        <p>Experimentos, aplicações e soluções desenvolvidas.</p>
+      </div>
+
+      <div class="projects-grid">
+        <article class="project-card interactive-card reveal">
+          <div class="project-visual project-visual-ai">
+            <span class="project-visual-label">LOCAL AI</span>
+            <div class="project-orb"></div>
+          </div>
+          <div class="project-info">
+            <span class="project-category">INTELIGÊNCIA ARTIFICIAL</span>
+            <h3>Local AI & Automation</h3>
+            <p>Exploração de modelos locais, agentes e automações inteligentes.</p>
+            <div class="project-footer">
+              <span>Ollama · Python</span>
+              <span class="project-arrow">↗</span>
             </div>
+          </div>
+        </article>
 
-            <div class="hero-coordinate">
-                <span>LOCATION</span>
-                <strong>SAO PAULO / BR</strong>
-                <span>PORTFOLIO SYSTEM v1.0</span>
+        <article class="project-card interactive-card reveal">
+          <div class="project-visual project-visual-3d">
+            <span class="project-visual-label">3D WEB</span>
+            <div class="project-wireframe"></div>
+          </div>
+          <div class="project-info">
+            <span class="project-category">DESENVOLVIMENTO WEB</span>
+            <h3>Experiências Three.js</h3>
+            <p>Interfaces 3D, visualizações interativas e experiências web.</p>
+            <div class="project-footer">
+              <span>Three.js · JavaScript</span>
+              <span class="project-arrow">↗</span>
             </div>
+          </div>
+        </article>
 
-            <div class="scroll-indicator">
-                <span></span>
-                SCROLL TO EXPLORE
+        <article class="project-card interactive-card reveal">
+          <div class="project-visual project-visual-game">
+            <span class="project-visual-label">GAME DEVELOPMENT</span>
+            <div class="game-symbol">✦</div>
+          </div>
+          <div class="project-info">
+            <span class="project-category">DESENVOLVIMENTO DE JOGOS</span>
+            <h3>Game Development</h3>
+            <p>Projetos interativos, mecânicas de jogo e experiências visuais.</p>
+            <div class="project-footer">
+              <span>Unity · Construct 3</span>
+              <span class="project-arrow">↗</span>
             </div>
+          </div>
+        </article>
+      </div>
 
-        </section>
+      <div class="projects-more reveal">
+        <a href="https://github.com/JaPandrix"
+           target="_blank"
+           rel="noopener noreferrer"
+           class="button button-secondary magnetic">
+          Ver repositórios no GitHub <span>↗</span>
+        </a>
+      </div>
+    </section>
 
-        <!-- ABOUT -->
-        <section id="about" class="section content-section">
+    <section id="contact" class="content-section section-container">
+      <div class="contact-panel interactive-card reveal">
+        <span class="section-index">04 / CONTATO</span>
+        <h2>Vamos criar algo <span class="gradient-text">inovador?</span></h2>
+        <p>
+          Acesse meus projetos e acompanhe meu trabalho em tecnologia,
+          desenvolvimento e inovação.
+        </p>
 
-            <div class="section-heading">
-                <span>01 / PROFILE</span>
-                <h2>ABOUT <span class="gradient-text">ME</span></h2>
-            </div>
+        <div class="contact-actions">
+          <a href="https://github.com/JaPandrix"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="button button-primary magnetic">
+            GitHub <span>↗</span>
+          </a>
 
-            <div class="about-grid">
+          <a href="https://www.linkedin.com/in/satofe-ai"
+             target="_blank"
+             rel="noopener noreferrer"
+             class="button button-secondary magnetic">
+            LinkedIn <span>↗</span>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
 
-                <div class="about-intro">
-                    <h3>Technology meets creativity.</h3>
-
-                    <p>
-                        Sou desenvolvedor de software com interesse em
-                        Inteligência Artificial, automação, desenvolvimento
-                        de jogos e aplicações tridimensionais.
-                    </p>
-
-                    <p>
-                        Minha experiência combina desenvolvimento,
-                        suporte técnico, design gráfico e visualização 3D.
-                    </p>
-                </div>
-
-                <div class="about-panel interactive-card">
-                    <span class="panel-label">CORE IDENTITY</span>
-                    <h3>BUILD. CREATE. INNOVATE.</h3>
-                    <p>Transformando ideias em soluções digitais.</p>
-                    <div class="panel-decoration">FS_01</div>
-                </div>
-
-            </div>
-        </section>
-
-        <!-- SKILLS -->
-        <section id="skills" class="section content-section">
-
-            <div class="section-heading">
-                <span>02 / TECHNOLOGY</span>
-                <h2>TECH <span class="gradient-text">STACK</span></h2>
-            </div>
-
-            <div class="skills-grid">
-
-                <article class="skill-card interactive-card">
-                    <span class="skill-number">01</span>
-                    <h3>PROGRAMMING</h3>
-                    <p>Python · JavaScript · HTML · CSS · PowerShell</p>
-                </article>
-
-                <article class="skill-card interactive-card">
-                    <span class="skill-number">02</span>
-                    <h3>ARTIFICIAL INTELLIGENCE</h3>
-                    <p>Ollama · LLMs · Local AI · AI Automation</p>
-                </article>
-
-                <article class="skill-card interactive-card">
-                    <span class="skill-number">03</span>
-                    <h3>3D DEVELOPMENT</h3>
-                    <p>Three.js · Blender · SketchUp · AutoCAD</p>
-                </article>
-
-                <article class="skill-card interactive-card">
-                    <span class="skill-number">04</span>
-                    <h3>GAME DEVELOPMENT</h3>
-                    <p>Unity · Construct 3 · Game Systems</p>
-                </article>
-
-            </div>
-        </section>
-
-        <!-- PROJECTS -->
-        <section id="projects" class="section content-section">
-
-            <div class="section-heading">
-                <span>03 / SELECTED WORKS</span>
-                <h2>FEATURED <span class="gradient-text">PROJECTS</span></h2>
-            </div>
-
-            <div class="projects-grid">
-
-                <article class="project-card interactive-card">
-                    <div class="project-visual project-ai">
-                        <span>AI / 001</span>
-                        <div class="project-symbol">AI</div>
-                    </div>
-
-                    <div class="project-info">
-                        <span>ARTIFICIAL INTELLIGENCE</span>
-                        <h3>LOCAL AI SYSTEMS</h3>
-                        <p>Exploração de modelos locais, LLMs e automação inteligente.</p>
-                    </div>
-                </article>
-
-                <article class="project-card interactive-card">
-                    <div class="project-visual project-3d">
-                        <span>3D / 002</span>
-                        <div class="project-symbol">3D</div>
-                    </div>
-
-                    <div class="project-info">
-                        <span>INTERACTIVE APPLICATIONS</span>
-                        <h3>THREE.JS EXPERIENCES</h3>
-                        <p>Ambientes tridimensionais e aplicações interativas para web.</p>
-                    </div>
-                </article>
-
-                <article class="project-card interactive-card">
-                    <div class="project-visual project-game">
-                        <span>GAME / 003</span>
-                        <div class="project-symbol">GAME</div>
-                    </div>
-
-                    <div class="project-info">
-                        <span>GAME DEVELOPMENT</span>
-                        <h3>GAME SYSTEMS</h3>
-                        <p>Mecânicas, interfaces, efeitos visuais e experiências de jogo.</p>
-                    </div>
-                </article>
-
-            </div>
-
-            <a href="https://github.com/JaPandrix" target="_blank" rel="noopener noreferrer" class="github-link">
-                VIEW MORE ON GITHUB ↗
-            </a>
-
-        </section>
-
-        <!-- CONTACT -->
-        <section id="contact" class="section contact-section">
-
-            <div class="section-heading">
-                <span>04 / LET'S CONNECT</span>
-                <h2>BUILD SOMETHING <span class="gradient-text">GREAT.</span></h2>
-            </div>
-
-            <p>
-                Interessado em projetos de tecnologia, desenvolvimento,
-                inteligência artificial e experiências interativas.
-            </p>
-
-            <div class="contact-actions">
-                <a href="https://github.com/JaPandrix" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
-                    GITHUB ↗
-                </a>
-
-                <a href="https://www.linkedin.com/in/satofe-ai" target="_blank" rel="noopener noreferrer" class="btn btn-outline">
-                    LINKEDIN ↗
-                </a>
-            </div>
-
-        </section>
-
-    </main>
-
-    <!-- FOOTER -->
-    <footer class="site-footer">
-        <span>© 2026 FERNANDO SATO</span>
-        <span>DESIGNED WITH CODE & CREATIVITY</span>
-        <span>POWERED BY THREE.JS</span>
-    </footer>
-
-    <script type="module" src="script.js"></script>
-
+  <footer class="site-footer">
+    <span>© <span id="current-year"></span> Fernando Sato</span>
+    <span>DESIGNED WITH TECHNOLOGY & CREATIVITY</span>
+    <a href="#home">VOLTAR AO TOPO ↑</a>
+  </footer>
 </body>
 </html>
