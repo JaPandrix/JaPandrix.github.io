@@ -28,7 +28,7 @@ const mouse = {
 };
 
 function initializeThree() {
-  if (!threeCanvas || prefersReducedMotion) return;
+  if (!threeCanvas) return;
 
   try {
     scene = new THREE.Scene();
@@ -60,7 +60,6 @@ function initializeThree() {
 
     renderer.setClearColor(0x000000, 0);
 
-    // Partículas ambientais
     const particleCount = 900;
     const positions = new Float32Array(particleCount * 3);
     const colors = new Float32Array(particleCount * 3);
@@ -115,7 +114,6 @@ function initializeThree() {
 
     scene.add(particles);
 
-    // Cristal geométrico principal
     const crystalGeometry = new THREE.IcosahedronGeometry(8, 1);
 
     const crystalMaterial = new THREE.MeshBasicMaterial({
@@ -133,7 +131,6 @@ function initializeThree() {
     crystal.position.set(18, 3, -12);
     scene.add(crystal);
 
-    // Cristal secundário
     const secondaryGeometry = new THREE.OctahedronGeometry(5, 1);
 
     const secondaryMaterial = new THREE.MeshBasicMaterial({
@@ -163,19 +160,21 @@ function animateThree() {
   mouse.x += (mouse.targetX - mouse.x) * 0.035;
   mouse.y += (mouse.targetY - mouse.y) * 0.035;
 
-  if (particles) {
-    particles.rotation.y += 0.00035;
-    particles.rotation.x += 0.00012;
-  }
+  if (!prefersReducedMotion) {
+    if (particles) {
+      particles.rotation.y += 0.00035;
+      particles.rotation.x += 0.00012;
+    }
 
-  if (crystal) {
-    crystal.rotation.x += 0.002;
-    crystal.rotation.y += 0.003;
-  }
+    if (crystal) {
+      crystal.rotation.x += 0.002;
+      crystal.rotation.y += 0.003;
+    }
 
-  if (crystalSecondary) {
-    crystalSecondary.rotation.x -= 0.002;
-    crystalSecondary.rotation.y += 0.002;
+    if (crystalSecondary) {
+      crystalSecondary.rotation.x -= 0.002;
+      crystalSecondary.rotation.y += 0.002;
+    }
   }
 
   camera.position.x = mouse.x * 2.5;
@@ -204,6 +203,350 @@ function resizeThree() {
 initializeThree();
 
 window.addEventListener("resize", resizeThree);
+
+// ======================================================
+// ÁTOMO 3D INTERATIVO — HERO
+// ======================================================
+
+const atomCanvas = document.querySelector("#atom-canvas");
+
+let atomRenderer;
+let atomScene;
+let atomCamera;
+let atomGroup;
+let atomAnimationFrame;
+let atomIsDragging = false;
+let atomPointer = { x: 0, y: 0 };
+let atomRotation = { x: 0, y: 0 };
+let atomTargetRotation = { x: 0, y: 0 };
+
+const atomElectrons = [];
+
+function createAtom() {
+  if (!atomCanvas) return;
+
+  try {
+    atomScene = new THREE.Scene();
+
+    atomCamera = new THREE.PerspectiveCamera(
+      42,
+      1,
+      0.1,
+      100
+    );
+
+    atomCamera.position.z = 9;
+
+    atomRenderer = new THREE.WebGLRenderer({
+      canvas: atomCanvas,
+      alpha: true,
+      antialias: true,
+      powerPreference: "low-power"
+    });
+
+    atomRenderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, 2)
+    );
+
+    atomRenderer.setSize(220, 220, false);
+    atomRenderer.setClearColor(0x000000, 0);
+
+    atomGroup = new THREE.Group();
+    atomScene.add(atomGroup);
+
+    // Núcleo central
+    const nucleusGeometry = new THREE.SphereGeometry(0.48, 32, 32);
+
+    const nucleusMaterial = new THREE.MeshBasicMaterial({
+      color: 0x65f5ff
+    });
+
+    const nucleus = new THREE.Mesh(
+      nucleusGeometry,
+      nucleusMaterial
+    );
+
+    atomGroup.add(nucleus);
+
+    // Brilho discreto do núcleo
+    const nucleusGlow = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: createGlowTexture(),
+        color: 0x65f5ff,
+        transparent: true,
+        opacity: 0.48,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+
+    nucleusGlow.scale.set(2.1, 2.1, 1);
+    atomGroup.add(nucleusGlow);
+
+    // Pequenas partículas no núcleo
+    const protonColors = [0xffffff, 0x65f5ff, 0x9d8cff];
+
+    for (let i = 0; i < 7; i++) {
+      const proton = new THREE.Mesh(
+        new THREE.SphereGeometry(0.13, 12, 12),
+        new THREE.MeshBasicMaterial({
+          color: protonColors[i % protonColors.length]
+        })
+      );
+
+      const angle = (i / 7) * Math.PI * 2;
+      const radius = 0.25;
+
+      proton.position.set(
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius,
+        (Math.random() - 0.5) * 0.25
+      );
+
+      atomGroup.add(proton);
+    }
+
+    // Três órbitas em diferentes inclinações
+    const orbitConfigurations = [
+      { x: 0, y: 0, z: 0 },
+      { x: Math.PI / 2.7, y: 0.2, z: 0.5 },
+      { x: -Math.PI / 2.8, y: 0.4, z: -0.5 }
+    ];
+
+    orbitConfigurations.forEach((rotation, index) => {
+      const orbitGroup = new THREE.Group();
+
+      orbitGroup.rotation.set(
+        rotation.x,
+        rotation.y,
+        rotation.z
+      );
+
+      const orbitGeometry = new THREE.BufferGeometry();
+      const orbitPoints = [];
+
+      const radius = 2.05;
+      const segments = 180;
+
+      for (let i = 0; i <= segments; i++) {
+        const angle = (i / segments) * Math.PI * 2;
+
+        orbitPoints.push(
+          new THREE.Vector3(
+            Math.cos(angle) * radius,
+            Math.sin(angle) * radius,
+            0
+          )
+        );
+      }
+
+      orbitGeometry.setFromPoints(orbitPoints);
+
+      const orbitMaterial = new THREE.LineBasicMaterial({
+        color: index === 1 ? 0xbd8aff : 0x65f5ff,
+        transparent: true,
+        opacity: 0.68
+      });
+
+      const orbitLine = new THREE.Line(
+        orbitGeometry,
+        orbitMaterial
+      );
+
+      orbitGroup.add(orbitLine);
+
+      // Elétron
+      const electron = new THREE.Mesh(
+        new THREE.SphereGeometry(0.105, 16, 16),
+        new THREE.MeshBasicMaterial({
+          color: index === 1 ? 0xbd8aff : 0xffffff
+        })
+      );
+
+      const electronGlow = new THREE.Sprite(
+        new THREE.SpriteMaterial({
+          map: createGlowTexture(),
+          color: index === 1 ? 0xbd8aff : 0x65f5ff,
+          transparent: true,
+          opacity: 0.7,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+
+      electronGlow.scale.set(0.55, 0.55, 1);
+      electron.add(electronGlow);
+
+      orbitGroup.add(electron);
+      atomGroup.add(orbitGroup);
+
+      atomElectrons.push({
+        group: orbitGroup,
+        electron,
+        radius,
+        angle: index * 2.1,
+        speed: index === 1 ? -0.018 : 0.015 + index * 0.004
+      });
+    });
+
+    // Pontos decorativos orbitais
+    const starGeometry = new THREE.BufferGeometry();
+    const starPositions = [];
+
+    for (let i = 0; i < 45; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const radius = 2.5 + Math.random() * 0.6;
+
+      starPositions.push(
+        Math.cos(angle) * radius,
+        Math.sin(angle) * radius,
+        (Math.random() - 0.5) * 1.5
+      );
+    }
+
+    starGeometry.setAttribute(
+      "position",
+      new THREE.Float32BufferAttribute(starPositions, 3)
+    );
+
+    const starMaterial = new THREE.PointsMaterial({
+      color: 0x65f5ff,
+      size: 0.025,
+      transparent: true,
+      opacity: 0.5,
+      blending: THREE.AdditiveBlending
+    });
+
+    atomGroup.add(
+      new THREE.Points(starGeometry, starMaterial)
+    );
+
+    // Interação com o ponteiro
+    atomCanvas.addEventListener("pointerdown", (event) => {
+      atomIsDragging = true;
+      atomPointer.x = event.clientX;
+      atomPointer.y = event.clientY;
+      atomCanvas.setPointerCapture(event.pointerId);
+    });
+
+    atomCanvas.addEventListener("pointermove", (event) => {
+      if (!atomIsDragging) return;
+
+      const deltaX = event.clientX - atomPointer.x;
+      const deltaY = event.clientY - atomPointer.y;
+
+      atomTargetRotation.y += deltaX * 0.009;
+      atomTargetRotation.x += deltaY * 0.009;
+
+      atomPointer.x = event.clientX;
+      atomPointer.y = event.clientY;
+    });
+
+    const stopDragging = () => {
+      atomIsDragging = false;
+    };
+
+    atomCanvas.addEventListener("pointerup", stopDragging);
+    atomCanvas.addEventListener("pointercancel", stopDragging);
+    atomCanvas.addEventListener("lostpointercapture", stopDragging);
+
+    atomCanvas.addEventListener("pointerleave", () => {
+      if (!atomIsDragging) {
+        atomTargetRotation.x *= 0.98;
+        atomTargetRotation.y *= 0.98;
+      }
+    });
+
+    // Movimento automático e renderização
+    function animateAtom() {
+      atomAnimationFrame = requestAnimationFrame(animateAtom);
+
+      if (!prefersReducedMotion) {
+        atomElectrons.forEach((item) => {
+          item.angle += item.speed;
+
+          item.electron.position.set(
+            Math.cos(item.angle) * item.radius,
+            Math.sin(item.angle) * item.radius,
+            0
+          );
+        });
+
+        if (!atomIsDragging) {
+          atomTargetRotation.y += 0.0018;
+          atomTargetRotation.x += 0.0007;
+        }
+
+        atomRotation.x += (
+          atomTargetRotation.x - atomRotation.x
+        ) * 0.08;
+
+        atomRotation.y += (
+          atomTargetRotation.y - atomRotation.y
+        ) * 0.08;
+
+        atomGroup.rotation.x = atomRotation.x;
+        atomGroup.rotation.y = atomRotation.y;
+      }
+
+      atomRenderer.render(atomScene, atomCamera);
+    }
+
+    animateAtom();
+
+    // Ajuste responsivo
+    const resizeAtom = () => {
+      const rect = atomCanvas.getBoundingClientRect();
+
+      const width = Math.max(1, rect.width);
+      const height = Math.max(1, rect.height);
+
+      atomRenderer.setSize(width, height, false);
+
+      atomCamera.aspect = width / height;
+      atomCamera.updateProjectionMatrix();
+    };
+
+    if ("ResizeObserver" in window) {
+      const atomResizeObserver = new ResizeObserver(resizeAtom);
+      atomResizeObserver.observe(atomCanvas);
+    } else {
+      window.addEventListener("resize", resizeAtom);
+    }
+
+    resizeAtom();
+
+  } catch (error) {
+    console.error("[Atom] Falha ao inicializar:", error);
+  }
+}
+
+// Textura radial para o brilho suave
+function createGlowTexture() {
+  const canvas = document.createElement("canvas");
+
+  canvas.width = 128;
+  canvas.height = 128;
+
+  const context = canvas.getContext("2d");
+
+  const gradient = context.createRadialGradient(
+    64, 64, 2,
+    64, 64, 64
+  );
+
+  gradient.addColorStop(0, "rgba(255,255,255,0.9)");
+  gradient.addColorStop(0.2, "rgba(101,245,255,0.35)");
+  gradient.addColorStop(0.55, "rgba(101,245,255,0.09)");
+  gradient.addColorStop(1, "rgba(101,245,255,0)");
+
+  context.fillStyle = gradient;
+  context.fillRect(0, 0, 128, 128);
+
+  return new THREE.CanvasTexture(canvas);
+}
+
+createAtom();
 
 // ======================================================
 // RASTRO DE PARTÍCULAS DO MOUSE
@@ -423,7 +766,6 @@ interactiveElements.forEach((element) => {
     ) {
       element.classList.remove("crystal-hit");
 
-      // Reinicia a animação de impacto.
       void element.offsetWidth;
 
       element.classList.add("crystal-hit");
@@ -553,13 +895,54 @@ if (currentYear) {
 // ======================================================
 
 document.addEventListener("visibilitychange", () => {
-  if (!renderer) return;
-
   if (document.hidden) {
     cancelAnimationFrame(animationFrame);
-  } else if (!prefersReducedMotion) {
-    animateThree();
+    cancelAnimationFrame(atomAnimationFrame);
+  } else {
+    if (renderer) animateThree();
+    if (atomRenderer) createAtomResume();
   }
 });
 
-console.info("[Portfolio] Interface holográfica inicializada.");
+// Reinicia a animação do átomo sem reconstruir a cena
+function createAtomResume() {
+  if (!atomRenderer || !atomScene || !atomCamera) return;
+
+  function resumeAtom() {
+    atomAnimationFrame = requestAnimationFrame(resumeAtom);
+
+    if (!prefersReducedMotion) {
+      atomElectrons.forEach((item) => {
+        item.angle += item.speed;
+
+        item.electron.position.set(
+          Math.cos(item.angle) * item.radius,
+          Math.sin(item.angle) * item.radius,
+          0
+        );
+      });
+
+      if (!atomIsDragging) {
+        atomTargetRotation.y += 0.0018;
+        atomTargetRotation.x += 0.0007;
+      }
+
+      atomRotation.x += (
+        atomTargetRotation.x - atomRotation.x
+      ) * 0.08;
+
+      atomRotation.y += (
+        atomTargetRotation.y - atomRotation.y
+      ) * 0.08;
+
+      atomGroup.rotation.x = atomRotation.x;
+      atomGroup.rotation.y = atomRotation.y;
+    }
+
+    atomRenderer.render(atomScene, atomCamera);
+  }
+
+  resumeAtom();
+}
+
+console.info("[Portfolio] Interface holográfica e átomo 3D inicializados.");
