@@ -1,3 +1,4 @@
+
 import * as THREE from "three";
 
 const prefersReducedMotion = window.matchMedia(
@@ -137,7 +138,7 @@ function initializeThree() {
       color: 0xbd8aff,
       wireframe: true,
       transparent: true,
-      opacity: 0.35
+      opacity: 0.12
     });
 
     crystalSecondary = new THREE.Mesh(
@@ -216,11 +217,27 @@ let atomCamera;
 let atomGroup;
 let atomAnimationFrame;
 let atomIsDragging = false;
+
 let atomPointer = { x: 0, y: 0 };
 let atomRotation = { x: 0, y: 0 };
 let atomTargetRotation = { x: 0, y: 0 };
 
-const atomElectrons = [];
+let atomNucleons = [];
+let atomTrailGeometry;
+let atomNucleus;
+let atomNucleusGlow;
+let atomPaused = false;
+let atomClock;
+let atomResizeObserver;
+
+const NUCLEON_COUNT = 10;
+const TRAIL_LENGTH = 7;
+
+const nucleonColors = [
+  0x65f5ff,
+  0xb9a2ff,
+  0xffffff
+];
 
 function createAtom() {
   if (!atomCanvas) return;
@@ -235,7 +252,7 @@ function createAtom() {
       100
     );
 
-    atomCamera.position.z = 9;
+    atomCamera.position.z = 5.8;
 
     atomRenderer = new THREE.WebGLRenderer({
       canvas: atomCanvas,
@@ -248,195 +265,210 @@ function createAtom() {
       Math.min(window.devicePixelRatio || 1, 2)
     );
 
-    atomRenderer.setSize(220, 220, false);
     atomRenderer.setClearColor(0x000000, 0);
 
     atomGroup = new THREE.Group();
     atomScene.add(atomGroup);
 
-    // Núcleo central
-    const nucleusGeometry = new THREE.SphereGeometry(0.48, 32, 32);
-
-    const nucleusMaterial = new THREE.MeshBasicMaterial({
-      color: 0x65f5ff
-    });
-
-    const nucleus = new THREE.Mesh(
-      nucleusGeometry,
-      nucleusMaterial
+    // Núcleo pulsante
+    atomNucleus = new THREE.Mesh(
+      new THREE.SphereGeometry(0.34, 32, 32),
+      new THREE.MeshBasicMaterial({
+        color: 0x65f5ff,
+        transparent: true,
+        opacity: 0.08
+      })
     );
 
-    atomGroup.add(nucleus);
+    atomGroup.add(atomNucleus);
 
-    // Brilho discreto do núcleo
-    const nucleusGlow = new THREE.Sprite(
+    // Brilho central
+    atomNucleusGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: createGlowTexture(),
         color: 0x65f5ff,
         transparent: true,
-        opacity: 0.48,
+        opacity: 0.13,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
 
-    nucleusGlow.scale.set(2.1, 2.1, 1);
-    atomGroup.add(nucleusGlow);
+    atomNucleusGlow.scale.set(1.55, 1.55, 1);
+    atomGroup.add(atomNucleusGlow);
 
-    // Pequenas partículas no núcleo
-    const protonColors = [0xffffff, 0x65f5ff, 0x9d8cff];
+    const protonMaterial = new THREE.MeshBasicMaterial({
+      color: 0x65f5ff
+    });
 
-    for (let i = 0; i < 7; i++) {
-      const proton = new THREE.Mesh(
-        new THREE.SphereGeometry(0.13, 12, 12),
-        new THREE.MeshBasicMaterial({
-          color: protonColors[i % protonColors.length]
-        })
+    const neutronMaterial = new THREE.MeshBasicMaterial({
+      color: 0xb9a2ff
+    });
+
+    const nucleonGeometry = new THREE.SphereGeometry(
+      0.105,
+      16,
+      16
+    );
+
+    // Prótons e nêutrons
+    for (let i = 0; i < NUCLEON_COUNT; i++) {
+      const mesh = new THREE.Mesh(
+        nucleonGeometry,
+        i % 2 === 0
+          ? protonMaterial
+          : neutronMaterial
       );
 
-      const angle = (i / 7) * Math.PI * 2;
-      const radius = 0.25;
+      const phase = Math.random() * Math.PI * 2;
+      const orbitA = 0.27 + Math.random() * 0.34;
+      const orbitB = 0.22 + Math.random() * 0.34;
 
-      proton.position.set(
-        Math.cos(angle) * radius,
-        Math.sin(angle) * radius,
-        (Math.random() - 0.5) * 0.25
-      );
+      atomGroup.add(mesh);
 
-      atomGroup.add(proton);
-    }
-
-    // Três órbitas em diferentes inclinações
-    const orbitConfigurations = [
-      { x: 0, y: 0, z: 0 },
-      { x: Math.PI / 2.7, y: 0.2, z: 0.5 },
-      { x: -Math.PI / 2.8, y: 0.4, z: -0.5 }
-    ];
-
-    orbitConfigurations.forEach((rotation, index) => {
-      const orbitGroup = new THREE.Group();
-
-      orbitGroup.rotation.set(
-        rotation.x,
-        rotation.y,
-        rotation.z
-      );
-
-      const orbitGeometry = new THREE.BufferGeometry();
-      const orbitPoints = [];
-
-      const radius = 2.05;
-      const segments = 180;
-
-      for (let i = 0; i <= segments; i++) {
-        const angle = (i / segments) * Math.PI * 2;
-
-        orbitPoints.push(
-          new THREE.Vector3(
-            Math.cos(angle) * radius,
-            Math.sin(angle) * radius,
-            0
-          )
-        );
-      }
-
-      orbitGeometry.setFromPoints(orbitPoints);
-
-      const orbitMaterial = new THREE.LineBasicMaterial({
-        color: index === 1 ? 0xbd8aff : 0x65f5ff,
-        transparent: true,
-        opacity: 0.68
-      });
-
-      const orbitLine = new THREE.Line(
-        orbitGeometry,
-        orbitMaterial
-      );
-
-      orbitGroup.add(orbitLine);
-
-      // Elétron
-      const electron = new THREE.Mesh(
-        new THREE.SphereGeometry(0.105, 16, 16),
-        new THREE.MeshBasicMaterial({
-          color: index === 1 ? 0xbd8aff : 0xffffff
-        })
-      );
-
-      const electronGlow = new THREE.Sprite(
+      const glow = new THREE.Sprite(
         new THREE.SpriteMaterial({
           map: createGlowTexture(),
-          color: index === 1 ? 0xbd8aff : 0x65f5ff,
+          color: nucleonColors[i % nucleonColors.length],
           transparent: true,
-          opacity: 0.7,
+          opacity: 0.12,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
       );
 
-      electronGlow.scale.set(0.55, 0.55, 1);
-      electron.add(electronGlow);
+      glow.scale.set(0.30, 0.30, 1);
+      mesh.add(glow);
 
-      orbitGroup.add(electron);
-      atomGroup.add(orbitGroup);
+      atomNucleons.push({
+        mesh,
+        phase,
+        orbitA,
+        orbitB,
+        speed: 0.45 + Math.random() * 0.55,
+        drift: Math.random() * Math.PI * 2,
 
-      atomElectrons.push({
-        group: orbitGroup,
-        electron,
-        radius,
-        angle: index * 2.1,
-        speed: index === 1 ? -0.018 : 0.015 + index * 0.004
+        trail: Array.from(
+          { length: TRAIL_LENGTH },
+          () => new THREE.Vector3()
+        )
       });
-    });
-
-    // Pontos decorativos orbitais
-    const starGeometry = new THREE.BufferGeometry();
-    const starPositions = [];
-
-    for (let i = 0; i < 45; i++) {
-      const angle = Math.random() * Math.PI * 2;
-      const radius = 2.5 + Math.random() * 0.6;
-
-      starPositions.push(
-        Math.cos(angle) * radius,
-        Math.sin(angle) * radius,
-        (Math.random() - 0.5) * 1.5
-      );
     }
 
-    starGeometry.setAttribute(
-      "position",
-      new THREE.Float32BufferAttribute(starPositions, 3)
+    // Rastros de partículas sem linhas orbitais
+    const trailCount = NUCLEON_COUNT * TRAIL_LENGTH;
+
+    atomTrailGeometry = new THREE.BufferGeometry();
+
+    const trailPositions = new Float32Array(
+      trailCount * 3
     );
 
-    const starMaterial = new THREE.PointsMaterial({
-      color: 0x65f5ff,
-      size: 0.025,
+    const trailAlphas = new Float32Array(trailCount);
+    const trailColors = new Float32Array(trailCount * 3);
+
+    atomNucleons.forEach((item, i) => {
+      const color = new THREE.Color(
+        nucleonColors[i % nucleonColors.length]
+      );
+
+      for (let j = 0; j < TRAIL_LENGTH; j++) {
+        const index = i * TRAIL_LENGTH + j;
+
+        color.toArray(
+          trailColors,
+          index * 3
+        );
+
+        trailAlphas[index] = 0;
+      }
+    });
+
+    atomTrailGeometry.setAttribute(
+      "position",
+      new THREE.BufferAttribute(trailPositions, 3)
+    );
+
+    atomTrailGeometry.setAttribute(
+      "aAlpha",
+      new THREE.BufferAttribute(trailAlphas, 1)
+    );
+
+    atomTrailGeometry.setAttribute(
+      "aColor",
+      new THREE.BufferAttribute(trailColors, 3)
+    );
+
+    const atomTrailMaterial = new THREE.ShaderMaterial({
       transparent: true,
-      opacity: 0.5,
-      blending: THREE.AdditiveBlending
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+
+      vertexShader: `
+        attribute float aAlpha;
+        attribute vec3 aColor;
+
+        varying float vAlpha;
+        varying vec3 vColor;
+
+        void main() {
+          vAlpha = aAlpha;
+          vColor = aColor;
+
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+
+          gl_PointSize = (2.8 + 2.2 * aAlpha) *
+            (300.0 / -mvPosition.z);
+
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+
+      fragmentShader: `
+        varying float vAlpha;
+        varying vec3 vColor;
+
+        void main() {
+          vec2 p = gl_PointCoord - vec2(0.5);
+          float d = length(p);
+
+          if (d > 0.5) discard;
+
+          float glow = 1.0 - smoothstep(0.05, 0.5, d);
+
+          gl_FragColor = vec4(
+            vColor,
+            glow * vAlpha
+          );
+        }
+      `
     });
 
     atomGroup.add(
-      new THREE.Points(starGeometry, starMaterial)
+      new THREE.Points(
+        atomTrailGeometry,
+        atomTrailMaterial
+      )
     );
 
-    // Interação com o ponteiro
+    // Interação por arraste
     atomCanvas.addEventListener("pointerdown", (event) => {
       atomIsDragging = true;
+
       atomPointer.x = event.clientX;
       atomPointer.y = event.clientY;
+
       atomCanvas.setPointerCapture(event.pointerId);
     });
 
     atomCanvas.addEventListener("pointermove", (event) => {
       if (!atomIsDragging) return;
 
-      const deltaX = event.clientX - atomPointer.x;
-      const deltaY = event.clientY - atomPointer.y;
+      atomTargetRotation.y +=
+        (event.clientX - atomPointer.x) * 0.009;
 
-      atomTargetRotation.y += deltaX * 0.009;
-      atomTargetRotation.x += deltaY * 0.009;
+      atomTargetRotation.x +=
+        (event.clientY - atomPointer.y) * 0.009;
 
       atomPointer.x = event.clientX;
       atomPointer.y = event.clientY;
@@ -450,51 +482,7 @@ function createAtom() {
     atomCanvas.addEventListener("pointercancel", stopDragging);
     atomCanvas.addEventListener("lostpointercapture", stopDragging);
 
-    atomCanvas.addEventListener("pointerleave", () => {
-      if (!atomIsDragging) {
-        atomTargetRotation.x *= 0.98;
-        atomTargetRotation.y *= 0.98;
-      }
-    });
-
-    // Movimento automático e renderização
-    function animateAtom() {
-      atomAnimationFrame = requestAnimationFrame(animateAtom);
-
-      if (!prefersReducedMotion) {
-        atomElectrons.forEach((item) => {
-          item.angle += item.speed;
-
-          item.electron.position.set(
-            Math.cos(item.angle) * item.radius,
-            Math.sin(item.angle) * item.radius,
-            0
-          );
-        });
-
-        if (!atomIsDragging) {
-          atomTargetRotation.y += 0.0018;
-          atomTargetRotation.x += 0.0007;
-        }
-
-        atomRotation.x += (
-          atomTargetRotation.x - atomRotation.x
-        ) * 0.08;
-
-        atomRotation.y += (
-          atomTargetRotation.y - atomRotation.y
-        ) * 0.08;
-
-        atomGroup.rotation.x = atomRotation.x;
-        atomGroup.rotation.y = atomRotation.y;
-      }
-
-      atomRenderer.render(atomScene, atomCamera);
-    }
-
-    animateAtom();
-
-    // Ajuste responsivo
+    // Redimensionamento responsivo
     const resizeAtom = () => {
       const rect = atomCanvas.getBoundingClientRect();
 
@@ -508,7 +496,7 @@ function createAtom() {
     };
 
     if ("ResizeObserver" in window) {
-      const atomResizeObserver = new ResizeObserver(resizeAtom);
+      atomResizeObserver = new ResizeObserver(resizeAtom);
       atomResizeObserver.observe(atomCanvas);
     } else {
       window.addEventListener("resize", resizeAtom);
@@ -516,12 +504,110 @@ function createAtom() {
 
     resizeAtom();
 
+    atomClock = new THREE.Clock();
+
+    animateAtom();
+
   } catch (error) {
-    console.error("[Atom] Falha ao inicializar:", error);
+    console.error(
+      "[Atom] Falha ao inicializar:",
+      error
+    );
   }
 }
 
-// Textura radial para o brilho suave
+// ======================================================
+// ANIMAÇÃO DO ÁTOMO
+// ======================================================
+
+function animateAtom() {
+  if (atomPaused || !atomRenderer) return;
+
+  atomAnimationFrame = requestAnimationFrame(animateAtom);
+
+  const time = atomClock.getElapsedTime();
+
+  if (!prefersReducedMotion) {
+    atomNucleons.forEach((item, i) => {
+      const t = time * item.speed + item.phase;
+
+      const wobble =
+        Math.sin(time * 0.7 + item.drift) * 0.08;
+
+      item.mesh.position.set(
+        Math.cos(t) * (item.orbitA + wobble),
+        Math.sin(t * 1.17) * item.orbitB,
+        Math.sin(t * 0.83 + item.drift) * 0.38
+      );
+
+      // Atualiza o rastro
+      item.trail.pop();
+
+      item.trail.unshift(
+        item.mesh.position.clone()
+      );
+
+      item.trail.forEach((point, j) => {
+        const index = i * TRAIL_LENGTH + j;
+
+        atomTrailGeometry.attributes.position.setXYZ(
+          index,
+          point.x,
+          point.y,
+          point.z
+        );
+
+        atomTrailGeometry.attributes.aAlpha.setX(
+          index,
+          (1 - j / TRAIL_LENGTH) * 0.38
+        );
+      });
+    });
+
+    atomTrailGeometry.attributes.position.needsUpdate = true;
+    atomTrailGeometry.attributes.aAlpha.needsUpdate = true;
+
+    // Pulsação do núcleo
+    const pulse = 1 + Math.sin(time * 2.6) * 0.085;
+
+    atomNucleus.scale.setScalar(pulse);
+
+    atomNucleus.material.opacity =
+      0.06 + (Math.sin(time * 2.6) + 1) * 0.025;
+
+    atomNucleusGlow.scale.setScalar(
+      1.45 + (pulse - 1) * 1.2
+    );
+
+    atomNucleusGlow.material.opacity =
+      0.10 + (Math.sin(time * 2.6) + 1) * 0.035;
+
+    // Rotação automática
+    if (!atomIsDragging) {
+      atomTargetRotation.y += 0.0013;
+      atomTargetRotation.x += 0.0005;
+    }
+
+    atomRotation.x +=
+      (atomTargetRotation.x - atomRotation.x) * 0.08;
+
+    atomRotation.y +=
+      (atomTargetRotation.y - atomRotation.y) * 0.08;
+
+    atomGroup.rotation.set(
+      atomRotation.x,
+      atomRotation.y,
+      0
+    );
+  }
+
+  atomRenderer.render(atomScene, atomCamera);
+}
+
+// ======================================================
+// TEXTURA DE BRILHO
+// ======================================================
+
 function createGlowTexture() {
   const canvas = document.createElement("canvas");
 
@@ -535,10 +621,25 @@ function createGlowTexture() {
     64, 64, 64
   );
 
-  gradient.addColorStop(0, "rgba(255,255,255,0.9)");
-  gradient.addColorStop(0.2, "rgba(101,245,255,0.35)");
-  gradient.addColorStop(0.55, "rgba(101,245,255,0.09)");
-  gradient.addColorStop(1, "rgba(101,245,255,0)");
+  gradient.addColorStop(
+    0,
+    "rgba(255,255,255,0.55)"
+  );
+
+  gradient.addColorStop(
+    0.2,
+    "rgba(101,245,255,0.22)"
+  );
+
+  gradient.addColorStop(
+    0.55,
+    "rgba(101,245,255,0.045)"
+  );
+
+  gradient.addColorStop(
+    1,
+    "rgba(101,245,255,0)"
+  );
 
   context.fillStyle = gradient;
   context.fillRect(0, 0, 128, 128);
@@ -570,10 +671,18 @@ let lastPointerPosition = null;
 function resizeTrail() {
   if (!trailCanvas || !trailContext) return;
 
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const dpr = Math.min(
+    window.devicePixelRatio || 1,
+    2
+  );
 
-  trailCanvas.width = Math.round(window.innerWidth * dpr);
-  trailCanvas.height = Math.round(window.innerHeight * dpr);
+  trailCanvas.width = Math.round(
+    window.innerWidth * dpr
+  );
+
+  trailCanvas.height = Math.round(
+    window.innerHeight * dpr
+  );
 
   trailCanvas.style.width = `${window.innerWidth}px`;
   trailCanvas.style.height = `${window.innerHeight}px`;
@@ -585,6 +694,7 @@ function createParticle(x, y, options = {}) {
   const burst = options.burst || false;
 
   const angle = Math.random() * Math.PI * 2;
+
   const speed = burst
     ? Math.random() * 5 + 1
     : Math.random() * 1.5 + 0.3;
@@ -592,23 +702,32 @@ function createParticle(x, y, options = {}) {
   trailParticles.push({
     x,
     y,
+
     vx: Math.cos(angle) * speed,
     vy: Math.sin(angle) * speed,
+
     size: burst
       ? Math.random() * 3.5 + 1
       : Math.random() * 2.5 + 0.8,
+
     life: burst ? 1 : 0.8,
+
     decay: burst
       ? Math.random() * 0.025 + 0.018
       : Math.random() * 0.035 + 0.025,
+
     color: trailColors[
       Math.floor(Math.random() * trailColors.length)
     ],
+
     gravity: burst ? 0.025 : 0.008
   });
 
   if (trailParticles.length > 240) {
-    trailParticles.splice(0, trailParticles.length - 240);
+    trailParticles.splice(
+      0,
+      trailParticles.length - 240
+    );
   }
 }
 
@@ -645,7 +764,11 @@ function updateTrail() {
       continue;
     }
 
-    trailContext.globalAlpha = Math.max(0, particle.life);
+    trailContext.globalAlpha = Math.max(
+      0,
+      particle.life
+    );
+
     trailContext.fillStyle = particle.color;
     trailContext.shadowBlur = 12;
     trailContext.shadowColor = particle.color;
@@ -678,8 +801,11 @@ if (!isTouchDevice && !prefersReducedMotion) {
   window.addEventListener("pointermove", (event) => {
     const now = performance.now();
 
-    mouse.targetX = (event.clientX / window.innerWidth - 0.5) * 2;
-    mouse.targetY = (event.clientY / window.innerHeight - 0.5) * 2;
+    mouse.targetX =
+      (event.clientX / window.innerWidth - 0.5) * 2;
+
+    mouse.targetY =
+      (event.clientY / window.innerHeight - 0.5) * 2;
 
     if (now - lastTrailTime < 16) return;
 
@@ -844,6 +970,7 @@ if ("IntersectionObserver" in window) {
   revealElements.forEach((element) => {
     revealObserver.observe(element);
   });
+
 } else {
   revealElements.forEach((element) => {
     element.classList.add("visible");
@@ -864,7 +991,8 @@ if ("IntersectionObserver" in window) {
         if (!entry.isIntersecting) return;
 
         navigationLinks.forEach((link) => {
-          const active = link.getAttribute("href") === `#${entry.target.id}`;
+          const active =
+            link.getAttribute("href") === `#${entry.target.id}`;
 
           link.classList.toggle("active", active);
         });
@@ -897,52 +1025,24 @@ if (currentYear) {
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) {
     cancelAnimationFrame(animationFrame);
+
+    atomPaused = true;
+
     cancelAnimationFrame(atomAnimationFrame);
+
   } else {
-    if (renderer) animateThree();
-    if (atomRenderer) createAtomResume();
+    if (renderer) {
+      animateThree();
+    }
+
+    if (atomRenderer && atomPaused) {
+      atomPaused = false;
+      atomClock.start();
+      animateAtom();
+    }
   }
 });
 
-// Reinicia a animação do átomo sem reconstruir a cena
-function createAtomResume() {
-  if (!atomRenderer || !atomScene || !atomCamera) return;
-
-  function resumeAtom() {
-    atomAnimationFrame = requestAnimationFrame(resumeAtom);
-
-    if (!prefersReducedMotion) {
-      atomElectrons.forEach((item) => {
-        item.angle += item.speed;
-
-        item.electron.position.set(
-          Math.cos(item.angle) * item.radius,
-          Math.sin(item.angle) * item.radius,
-          0
-        );
-      });
-
-      if (!atomIsDragging) {
-        atomTargetRotation.y += 0.0018;
-        atomTargetRotation.x += 0.0007;
-      }
-
-      atomRotation.x += (
-        atomTargetRotation.x - atomRotation.x
-      ) * 0.08;
-
-      atomRotation.y += (
-        atomTargetRotation.y - atomRotation.y
-      ) * 0.08;
-
-      atomGroup.rotation.x = atomRotation.x;
-      atomGroup.rotation.y = atomRotation.y;
-    }
-
-    atomRenderer.render(atomScene, atomCamera);
-  }
-
-  resumeAtom();
-}
-
-console.info("[Portfolio] Interface holográfica e átomo 3D inicializados.");
+console.info(
+  "[Portfolio] Interface holográfica e átomo 3D inicializados."
+);
