@@ -448,13 +448,21 @@ body.cursor-hover #cursor-glow {
 
 .holo-core.atom-core:active { cursor: grabbing; }
 
+.holo-frame.atom-stage::before,
+.holo-frame.atom-stage::after,
+.holo-core.atom-core::before,
+.holo-core.atom-core::after {
+  content: none !important;
+  display: none !important;
+}
+
 #atom-canvas {
   display: block;
   width: 100%;
   height: 100%;
   border-radius: 0;
   outline: none;
-  filter: drop-shadow(0 0 5px rgba(101, 245, 255, 0.16));
+  filter: none;
 }
 
 .holo-caption {

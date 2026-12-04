@@ -115,39 +115,7 @@ function initializeThree() {
 
     scene.add(particles);
 
-    const crystalGeometry = new THREE.IcosahedronGeometry(8, 1);
-
-    const crystalMaterial = new THREE.MeshBasicMaterial({
-      color: 0x65f5ff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.45
-    });
-
-    crystal = new THREE.Mesh(
-      crystalGeometry,
-      crystalMaterial
-    );
-
-    crystal.position.set(18, 3, -12);
-    scene.add(crystal);
-
-    const secondaryGeometry = new THREE.OctahedronGeometry(5, 1);
-
-    const secondaryMaterial = new THREE.MeshBasicMaterial({
-      color: 0xbd8aff,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.12
-    });
-
-    crystalSecondary = new THREE.Mesh(
-      secondaryGeometry,
-      secondaryMaterial
-    );
-
-    crystalSecondary.position.set(-22, -9, -18);
-    scene.add(crystalSecondary);
+    // Mantém somente partículas ambientais discretas; cristais decorativos removidos.
 
     animateThree();
   } catch (error) {
@@ -276,7 +244,7 @@ function createAtom() {
       new THREE.MeshBasicMaterial({
         color: 0x65f5ff,
         transparent: true,
-        opacity: 0.08
+        opacity: 0.16
       })
     );
 
@@ -288,13 +256,13 @@ function createAtom() {
         map: createGlowTexture(),
         color: 0x65f5ff,
         transparent: true,
-        opacity: 0.13,
+        opacity: 0.12,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
 
-    atomNucleusGlow.scale.set(1.55, 1.55, 1);
+    atomNucleusGlow.scale.set(1.25, 1.25, 1);
     atomGroup.add(atomNucleusGlow);
 
     const protonMaterial = new THREE.MeshBasicMaterial({
@@ -331,13 +299,13 @@ function createAtom() {
           map: createGlowTexture(),
           color: nucleonColors[i % nucleonColors.length],
           transparent: true,
-          opacity: 0.12,
+          opacity: 0.10,
           blending: THREE.AdditiveBlending,
           depthWrite: false
         })
       );
 
-      glow.scale.set(0.30, 0.30, 1);
+      glow.scale.set(0.25, 0.25, 1);
       mesh.add(glow);
 
       atomNucleons.push({
@@ -573,14 +541,14 @@ function animateAtom() {
     atomNucleus.scale.setScalar(pulse);
 
     atomNucleus.material.opacity =
-      0.06 + (Math.sin(time * 2.6) + 1) * 0.025;
+      0.08 + (Math.sin(time * 2.6) + 1) * 0.025;
 
     atomNucleusGlow.scale.setScalar(
-      1.45 + (pulse - 1) * 1.2
+      1.25 + (pulse - 1) * 1.2
     );
 
     atomNucleusGlow.material.opacity =
-      0.10 + (Math.sin(time * 2.6) + 1) * 0.035;
+      0.10 + (Math.sin(time * 2.6) + 1) * 0.025;
 
     // Rotação automática
     if (!atomIsDragging) {
@@ -628,12 +596,12 @@ function createGlowTexture() {
 
   gradient.addColorStop(
     0.2,
-    "rgba(101,245,255,0.22)"
+    "rgba(101,245,255,0.35)"
   );
 
   gradient.addColorStop(
     0.55,
-    "rgba(101,245,255,0.045)"
+    "rgba(101,245,255,0.09)"
   );
 
   gradient.addColorStop(
