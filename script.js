@@ -115,9 +115,10 @@ function initializeThree() {
 
     scene.add(particles);
 
-    // Mantém somente partículas ambientais discretas; cristais decorativos removidos.
+    // Mantém partículas ambientais; cristais decorativos removidos.
 
     animateThree();
+
   } catch (error) {
     console.error("[Three.js] Falha ao inicializar:", error);
   }
@@ -238,31 +239,31 @@ function createAtom() {
     atomGroup = new THREE.Group();
     atomScene.add(atomGroup);
 
-    // Núcleo pulsante
+    // Núcleo pulsante com opacidade reduzida
     atomNucleus = new THREE.Mesh(
       new THREE.SphereGeometry(0.34, 32, 32),
       new THREE.MeshBasicMaterial({
         color: 0x65f5ff,
         transparent: true,
-        opacity: 0.16
+        opacity: 0.085
       })
     );
 
     atomGroup.add(atomNucleus);
 
-    // Brilho central
+    // Halo central discreto
     atomNucleusGlow = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: createGlowTexture(),
         color: 0x65f5ff,
         transparent: true,
-        opacity: 0.12,
-        blending: THREE.AdditiveBlending,
+        opacity: 0.075,
+        blending: THREE.NormalBlending,
         depthWrite: false
       })
     );
 
-    atomNucleusGlow.scale.set(1.25, 1.25, 1);
+    atomNucleusGlow.scale.set(0.62, 0.62, 1);
     atomGroup.add(atomNucleusGlow);
 
     const protonMaterial = new THREE.MeshBasicMaterial({
@@ -299,13 +300,13 @@ function createAtom() {
           map: createGlowTexture(),
           color: nucleonColors[i % nucleonColors.length],
           transparent: true,
-          opacity: 0.10,
-          blending: THREE.AdditiveBlending,
+          opacity: 0.065,
+          blending: THREE.NormalBlending,
           depthWrite: false
         })
       );
 
-      glow.scale.set(0.25, 0.25, 1);
+      glow.scale.set(0.11, 0.11, 1);
       mesh.add(glow);
 
       atomNucleons.push({
@@ -370,7 +371,7 @@ function createAtom() {
     const atomTrailMaterial = new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
 
       vertexShader: `
         attribute float aAlpha;
@@ -402,11 +403,11 @@ function createAtom() {
 
           if (d > 0.5) discard;
 
-          float glow = 1.0 - smoothstep(0.05, 0.5, d);
+          float glow = 1.0 - smoothstep(0.12, 0.5, d);
 
           gl_FragColor = vec4(
             vColor,
-            glow * vAlpha
+            glow * vAlpha * 0.48
           );
         }
       `
@@ -527,7 +528,7 @@ function animateAtom() {
 
         atomTrailGeometry.attributes.aAlpha.setX(
           index,
-          (1 - j / TRAIL_LENGTH) * 0.38
+          (1 - j / TRAIL_LENGTH) * 0.13
         );
       });
     });
@@ -535,20 +536,20 @@ function animateAtom() {
     atomTrailGeometry.attributes.position.needsUpdate = true;
     atomTrailGeometry.attributes.aAlpha.needsUpdate = true;
 
-    // Pulsação do núcleo
+    // Pulsação suave do núcleo
     const pulse = 1 + Math.sin(time * 2.6) * 0.085;
 
     atomNucleus.scale.setScalar(pulse);
 
     atomNucleus.material.opacity =
-      0.08 + (Math.sin(time * 2.6) + 1) * 0.025;
+      0.065 + (Math.sin(time * 2.6) + 1) * 0.012;
 
     atomNucleusGlow.scale.setScalar(
-      1.25 + (pulse - 1) * 1.2
+      0.62 + (pulse - 1) * 0.35
     );
 
     atomNucleusGlow.material.opacity =
-      0.10 + (Math.sin(time * 2.6) + 1) * 0.025;
+      0.06 + (Math.sin(time * 2.6) + 1) * 0.012;
 
     // Rotação automática
     if (!atomIsDragging) {
@@ -573,7 +574,7 @@ function animateAtom() {
 }
 
 // ======================================================
-// TEXTURA DE BRILHO
+// TEXTURA DE BRILHO REDUZIDO
 // ======================================================
 
 function createGlowTexture() {
@@ -591,17 +592,17 @@ function createGlowTexture() {
 
   gradient.addColorStop(
     0,
-    "rgba(255,255,255,0.55)"
+    "rgba(255,255,255,0.07)"
   );
 
   gradient.addColorStop(
     0.2,
-    "rgba(101,245,255,0.35)"
+    "rgba(101,245,255,0.08)"
   );
 
   gradient.addColorStop(
     0.55,
-    "rgba(101,245,255,0.09)"
+    "rgba(101,245,255,0.018)"
   );
 
   gradient.addColorStop(
