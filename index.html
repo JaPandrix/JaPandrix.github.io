@@ -4,9 +4,19 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#071321">
+  <meta name="color-scheme" content="dark">
   <meta name="description" content="Portfólio profissional de Fernando Sato — tecnologia, desenvolvimento, automação e inteligência artificial.">
 
   <title>Fernando Sato | Digital Portfolio</title>
+
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:title" content="Fernando Sato | Digital Portfolio">
+  <meta property="og:description" content="Tecnologia, desenvolvimento, automação e inteligência artificial.">
+
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23071321'/%3E%3Crect x='3' y='3' width='58' height='58' rx='11' fill='none' stroke='%2365f5ff' stroke-width='3'/%3E%3Ctext x='32' y='41' font-family='Arial' font-size='24' font-weight='700' text-anchor='middle' fill='%2365f5ff'%3EFS%3C/text%3E%3C/svg%3E">
+
+  <script>document.documentElement.classList.add("js");</script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -27,6 +37,8 @@
 </head>
 
 <body>
+  <a href="#main" class="skip-link">Pular para o conteúdo</a>
+
   <div id="vfx-background" aria-hidden="true">
     <canvas id="three-canvas"></canvas>
     <div class="ambient-glow"></div>
@@ -41,7 +53,7 @@
   <header class="site-header">
     <a href="#home" class="brand magnetic" aria-label="Voltar ao início">
       <span class="brand-symbol">FS</span>
-      <span class="brand-name">PORTIFÓLIO<span>.</span></span>
+      <span class="brand-name">PORTFÓLIO<span>.</span></span>
     </a>
 
     <nav class="main-nav" aria-label="Navegação principal">
@@ -55,7 +67,7 @@
     <a href="#contact" class="header-action magnetic">Vamos conversar <span>↗</span></a>
   </header>
 
-  <main>
+  <main id="main">
     <section id="home" class="hero section-container">
       <div class="hero-content reveal">
         <div class="status-label">
@@ -100,8 +112,8 @@
 
       <div class="hero-visual reveal">
         <div class="holo-frame interactive-card atom-stage">
-          <div class="holo-core atom-core" aria-label="Átomo 3D interativo">
-            <canvas id="atom-canvas" role="img" aria-label="Núcleo atômico tridimensional com prótons e nêutrons em movimento"></canvas>
+          <div class="holo-core atom-core">
+            <canvas id="atom-canvas" role="img" aria-label="Átomo 3D interativo: núcleo com prótons e nêutrons e elétrons em órbita. Arraste para girar."></canvas>
           </div>
         </div>
 
@@ -296,7 +308,7 @@
   </main>
 
   <footer class="site-footer">
-    <span>© <span id="current-year"></span> Fernando Sato</span>
+    <span>© <span id="current-year">2026</span> Fernando Sato</span>
     <span>DESIGNED WITH TECHNOLOGY & CREATIVITY</span>
     <a href="#home">VOLTAR AO TOPO ↑</a>
   </footer>
