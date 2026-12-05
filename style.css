@@ -1143,3 +1143,52 @@ a:focus-visible {
 #vfx-trail {
   will-change: transform;
 }
+
+/* ===== Tags AI & 3D: sem borda/fundo, cena maior ===== */
+.floating-tag.vfx-tag {
+  width: min(300px, 78vw);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+  gap: 4px;
+}
+
+.vfx-tag .tag-art {
+  height: auto;
+  aspect-ratio: 260 / 168;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+  filter: drop-shadow(0 0 14px rgba(101, 245, 255, 0.18));
+}
+
+.vfx-tag .tag-label {
+  color: #c8faff;
+  font-size: 9px;
+  letter-spacing: 2px;
+}
+
+.hero-visual { min-height: 560px; gap: 8px; }
+
+@media (max-width: 900px) { .hero-visual { min-height: 520px; } }
+@media (max-width: 620px) {
+  .floating-tag.vfx-tag { width: min(220px, 68vw); }
+  .vfx-tag .tag-art { height: auto; }
+  .hero-visual { min-height: 440px; }
+}
+
+.ai-node { transform-box: fill-box; transform-origin: center; animation: ai-node 2.6s ease-in-out infinite; }
+.ai-flow { stroke-dasharray: 6 10; animation: ai-dash 1.4s linear infinite; opacity: .55; }
+.ai-live { animation: ai-live 1.6s ease-in-out infinite; }
+
+@keyframes ai-node { 0%, 100% { transform: scale(1); opacity: .55; } 50% { transform: scale(1.5); opacity: 1; } }
+@keyframes ai-dash { to { stroke-dashoffset: -32; } }
+@keyframes ai-live { 50% { opacity: .25; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-node, .ai-flow, .ai-live { animation: none; }
+}

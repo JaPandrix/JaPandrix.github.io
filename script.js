@@ -790,3 +790,114 @@ document.addEventListener("visibilitychange", () => {
 });
 
 console.info("[Portfolio] Interface holográfica inicializada.");
+
+// ======================================================
+// 3D EXPERIENCE — CUBO WIREFRAME EM TEMPO REAL (SVG)
+// ======================================================
+
+(() => {
+  const svg = document.querySelector("#cube3d");
+  if (!svg) return;
+
+  const $ = (sel) => svg.querySelector(sel);
+  const NS = "http://www.w3.org/2000/svg";
+  const CX = 130, CY = 66, D = 4.2, TILT = -0.32;
+  const V = [[-1,-1,-1],[1,-1,-1],[1,1,-1],[-1,1,-1],[-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1]];
+  const F = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[3,2,6,7],[0,3,7,4],[1,2,6,5]];
+  const E = [[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  const FC = ["#65f5ff", "#bd8aff", "#55aaff", "#65f5ff", "#bd8aff", "#55aaff"];
+
+  const mk = (tag, parent) => parent.appendChild(document.createElementNS(NS, tag));
+  const faces = F.map((_, i) => { const p = mk("polygon", $("#c3d-faces")); p.setAttribute("fill", FC[i]); return p; });
+  const edges = E.map(() => mk("line", $("#c3d-edges")));
+  const verts = V.map(() => { const c = mk("circle", $("#c3d-verts")); c.setAttribute("r", "1.7"); return c; });
+
+  const rot = ([x, y, z], ax, ay) => {
+    let c = Math.cos(ay), s = Math.sin(ay);
+    [x, z] = [x * c + z * s, -x * s + z * c];
+    c = Math.cos(ax); s = Math.sin(ax);
+    [y, z] = [y * c - z * s, y * s + z * c];
+    return [x, y, z];
+  };
+  const proj = ([x, y, z], k = 36) => {
+    const f = D / (D + z);
+    return [CX + x * k * f, CY + y * k * f, z];
+  };
+  const pt = (p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`;
+  const ringPts = Array.from({ length: 65 }, (_, i) => {
+    const a = (i / 64) * Math.PI * 2;
+    return [Math.cos(a) * 2, 0, Math.sin(a) * 2];
+  });
+  const ringProj = ringPts.map((v) => proj(rot(v, TILT, 0), 34));
+  $("#c3d-ring-b").setAttribute("points", ringProj.map(pt).join(" "));
+  let ringFront = "";
+  ringProj.forEach((p, i) => {
+    const prevFront = i > 0 && ringProj[i - 1][2] <= 0;
+    if (p[2] <= 0) ringFront += `${prevFront ? "L" : "M"}${pt(p)} `;
+  });
+  $("#c3d-ring-f").setAttribute("d", ringFront);
+
+  const draw = (t) => {
+    const ax = 0.5 + Math.sin(t * 0.0004) * 0.25;
+    const ay = t * 0.0006;
+    const R = V.map((v) => rot(v, ax, ay));
+    const P = R.map((v) => proj(v));
+
+    F.forEach((f, i) => {
+      const [a, b, c] = [R[f[0]], R[f[1]], R[f[2]]];
+      const nz = (b[0]-a[0])*(c[1]-a[1]) - (b[1]-a[1])*(c[0]-a[0]);
+      const el = faces[i];
+      el.setAttribute("points", f.map((k) => pt(P[k])).join(" "));
+      el.setAttribute("fill-opacity", nz < 0 ? 0.1 + Math.min(0.22, Math.abs(nz) * 0.03) : 0.03);
+    });
+
+    E.forEach(([a, b], i) => {
+      const z = (R[a][2] + R[b][2]) / 2;
+      const e = edges[i];
+      e.setAttribute("x1", P[a][0]); e.setAttribute("y1", P[a][1]);
+      e.setAttribute("x2", P[b][0]); e.setAttribute("y2", P[b][1]);
+      e.setAttribute("stroke-width", z < 0 ? 1.5 : 0.8);
+      e.setAttribute("stroke-opacity", z < 0 ? 0.95 : 0.32);
+    });
+    verts.forEach((c, i) => {
+      c.setAttribute("cx", P[i][0]); c.setAttribute("cy", P[i][1]);
+      c.setAttribute("opacity", R[i][2] < 0 ? 1 : 0.35);
+    });
+
+    const oa = t * 0.0016;
+    const o = proj(rot([Math.cos(oa) * 2, 0, Math.sin(oa) * 2], TILT, 0), 34);
+    for (const id of ["#c3d-orb", "#c3d-orb-g"]) { $(id).setAttribute("cx", o[0]); $(id).setAttribute("cy", o[1]); }
+    $("#c3d-orb").setAttribute("r", 2.2 + (1 - (o[2] + 2) / 4) * 1.4);
+
+    $("#c3d-sh").setAttribute("rx", 40 + Math.abs(Math.sin(ay * 2)) * 8);
+
+    [["x", [1, 0, 0]], ["y", [0, -1, 0]], ["z", [0, 0, 1]]].forEach(([n, v]) => {
+      const r = rot(v, ax, ay);
+      const x2 = 30 + r[0] * 14, y2 = 116 + r[1] * 14;
+      const l = $(`#ax-${n}`);
+      l.setAttribute("x1", 30); l.setAttribute("y1", 116); l.setAttribute("x2", x2); l.setAttribute("y2", y2);
+      const tx = $(`#ax-${n}t`);
+      tx.setAttribute("x", x2 + (r[0] >= 0 ? 2 : -7)); tx.setAttribute("y", y2 + 2);
+    });
+  };
+
+  if (prefersReducedMotion) { draw(1200); return; }
+
+  let raf = 0, visible = true, frames = 0, last = performance.now();
+  const fpsEl = $("#c3d-fps");
+  const loop = (t) => {
+    draw(t);
+    frames++;
+    if (t - last >= 700) {
+      fpsEl.textContent = `${Math.min(60, Math.round((frames * 1000) / (t - last)))} FPS`;
+      frames = 0; last = t;
+    }
+    raf = requestAnimationFrame(loop);
+  };
+  const toggle = () => {
+    cancelAnimationFrame(raf);
+    if (visible && !document.hidden) { last = performance.now(); frames = 0; raf = requestAnimationFrame(loop); }
+  };
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; toggle(); }).observe(svg);
+  document.addEventListener("visibilitychange", toggle);
+})();
