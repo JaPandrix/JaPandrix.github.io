@@ -463,6 +463,9 @@ body.cursor-hover #cursor-glow {
   border-radius: 0;
   outline: none;
   filter: none;
+  /* Remove visualmente o preto produzido pelo passe de Bloom. */
+  background: transparent;
+  mix-blend-mode: screen;
 }
 
 .holo-caption {
