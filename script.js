@@ -45,12 +45,12 @@ function initializeThree() {
     renderer = new THREE.WebGLRenderer({
       canvas: threeCanvas,
       alpha: true,
-      antialias: true,
+      antialias: false,
       powerPreference: "low-power"
     });
 
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio, 1.7)
+      Math.min(window.devicePixelRatio, 1.25)
     );
 
     renderer.setSize(
@@ -196,7 +196,7 @@ function resizeThree() {
   );
 
   renderer.setPixelRatio(
-    Math.min(window.devicePixelRatio, 1.7)
+    Math.min(window.devicePixelRatio, 1.25)
   );
 }
 
@@ -226,13 +226,13 @@ let atomTargetRotation = { x: 0, y: 0 };
 
 const ATOM_CONFIG = {
   // Núcleo: quantidade de micropartículas e dimensão
-  nucleusParticles: 600,
+  nucleusParticles: 450,
   nucleusRadius: 1.8,
   nucleusParticleSize: 0.19,
   nucleusPulse: 0.035,
 
   // Orbitais: quantidade de pontos decorativos e velocidade dos elétrons
-  orbitParticleCount: 220,
+  orbitParticleCount: 160,
   electronTrailLength: 34,
   orbitOpacity: 0.19,
   electronSize: 0.34,
@@ -244,7 +244,7 @@ const ATOM_CONFIG = {
 
   // Reduza para deixar o átomo menor dentro da área do hero.
   cameraZ: 18,
-  particlePixelRatio: 1.5
+  particlePixelRatio: 1.25
 };
 
 let nucleusParticles;
@@ -287,7 +287,7 @@ function createAtomVFX() {
     atomRenderer = new THREE.WebGLRenderer({
       canvas: atomCanvas,
       alpha: true,
-      antialias: true,
+      antialias: false,
       powerPreference: "high-performance"
     });
 
@@ -716,6 +716,13 @@ const trailColors = [
 
 let lastTrailTime = 0;
 let lastPointerPosition = null;
+let trailRunning = false;
+
+function startTrail() {
+  if (trailRunning || !trailContext) return;
+  trailRunning = true;
+  requestAnimationFrame(updateTrail);
+}
 
 function resizeTrail() {
   if (!trailCanvas || !trailContext) return;
@@ -757,9 +764,11 @@ function createParticle(x, y, options = {}) {
     gravity: burst ? 0.025 : 0.008
   });
 
-  if (trailParticles.length > 240) {
-    trailParticles.splice(0, trailParticles.length - 240);
+  if (trailParticles.length > 120) {
+    trailParticles.splice(0, trailParticles.length - 120);
   }
+
+  startTrail();
 }
 
 function createBurst(x, y, amount = 22) {
@@ -797,8 +806,6 @@ function updateTrail() {
 
     trailContext.globalAlpha = Math.max(0, particle.life);
     trailContext.fillStyle = particle.color;
-    trailContext.shadowBlur = 12;
-    trailContext.shadowColor = particle.color;
 
     trailContext.beginPath();
 
@@ -814,14 +821,16 @@ function updateTrail() {
   }
 
   trailContext.globalAlpha = 1;
-  trailContext.shadowBlur = 0;
 
-  requestAnimationFrame(updateTrail);
+  if (trailParticles.length) {
+    requestAnimationFrame(updateTrail);
+  } else {
+    trailRunning = false;
+  }
 }
 
 if (!isTouchDevice && !prefersReducedMotion) {
   resizeTrail();
-  updateTrail();
 
   window.addEventListener("resize", resizeTrail);
 
@@ -880,7 +889,7 @@ function emitFairyDust(x, y, count, burst = false) {
     });
   }
 
-  if (fairyDust.length > 320) fairyDust.splice(0, fairyDust.length - 320);
+  if (fairyDust.length > 150) fairyDust.splice(0, fairyDust.length - 150);
 }
 
 function drawFairyStar(ctx, x, y, r, rot) {
@@ -960,14 +969,14 @@ function renderFairy(now, dt) {
   fairy.flap += dt * (30 + speed * 1.5);
 
   // Poeira de fada
-  const dustCount = 1 + (speed > 3 ? 1 : 0) + (speed > 8 ? 1 : 0) + (focus ? 1 : 0);
+  const dustCount = (speed > 1.5 ? 1 : 0) + (speed > 7 ? 1 : 0) + (focus ? 1 : 0);
   emitFairyDust(fairy.x, fairy.y, dustCount);
 
   ctx.globalCompositeOperation = "lighter";
 
   // Rastro (cometa)
   fairyTrail.push({ x: fairy.x, y: fairy.y });
-  if (fairyTrail.length > 16) fairyTrail.shift();
+  if (fairyTrail.length > 12) fairyTrail.shift();
 
   ctx.lineCap = "round";
   for (let i = 1; i < fairyTrail.length; i++) {
@@ -998,8 +1007,6 @@ function renderFairy(now, dt) {
 
     ctx.globalAlpha = Math.max(0, p.life);
     ctx.fillStyle = p.color;
-    ctx.shadowColor = p.color;
-    ctx.shadowBlur = 10;
 
     if (p.star) {
       drawFairyStar(ctx, p.x, p.y, p.size * 2.2 * p.life, p.rot);
@@ -1060,8 +1067,6 @@ function renderFairy(now, dt) {
   core.addColorStop(0.5, "rgba(233,216,255,0.85)");
   core.addColorStop(1, "rgba(189,138,255,0)");
   ctx.fillStyle = core;
-  ctx.shadowColor = "#bd8aff";
-  ctx.shadowBlur = 14;
   ctx.beginPath();
   ctx.arc(0, 0, 8, 0, Math.PI * 2);
   ctx.fill();
@@ -1251,7 +1256,7 @@ function createAiTagScene(canvas) {
   let lastT = 0;
 
   function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const rect = canvas.getBoundingClientRect();
 
     w = rect.width;
@@ -1364,12 +1369,9 @@ function createAiTagScene(canvas) {
       ctx.stroke();
 
       ctx.fillStyle = "#ffffff";
-      ctx.shadowColor = "#bd8aff";
-      ctx.shadowBlur = 8;
       ctx.beginPath();
       ctx.arc(x, y, 1.7, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
     });
 
     // Nós
@@ -1378,8 +1380,11 @@ function createAiTagScene(canvas) {
       const color = layerColors[n.layer];
 
       ctx.fillStyle = color;
-      ctx.shadowColor = color;
-      ctx.shadowBlur = 6 + n.glow * 12;
+      ctx.globalAlpha = 0.18 + n.glow * 0.35;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 5 + n.glow * 4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.globalAlpha = 1;
       ctx.beginPath();
       ctx.arc(n.x, n.y, 2.4 + n.glow * 2.2, 0, Math.PI * 2);
       ctx.fill();
@@ -1407,7 +1412,7 @@ function createThreeTagScene(canvas) {
   let tagRenderer;
 
   try {
-    tagRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+    tagRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   } catch (error) {
     console.warn("Mini-cena 3D indisponível:", error);
     return null;
@@ -1522,7 +1527,7 @@ function createThreeTagScene(canvas) {
     const rect = canvas.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
-    tagRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    tagRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     tagRenderer.setSize(rect.width, rect.height, false);
     tagCamera.aspect = rect.width / rect.height;
     tagCamera.updateProjectionMatrix();
@@ -1587,14 +1592,18 @@ function initTagScenes() {
 
   if (!tagScenes.length || prefersReducedMotion) return;
 
+  let tagPrev = 0;
+
   const tagLoop = (now) => {
+    requestAnimationFrame(tagLoop);
+
+    if (now - tagPrev < 33) return;
+    tagPrev = now;
     lastTagTime = now / 1000;
 
     tagScenes.forEach((scene) => {
       if (scene.visible) scene.render(lastTagTime);
     });
-
-    requestAnimationFrame(tagLoop);
   };
 
   requestAnimationFrame(tagLoop);
