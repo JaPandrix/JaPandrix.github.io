@@ -34,8 +34,7 @@
 
   <canvas id="vfx-trail" aria-hidden="true"></canvas>
 
-  <div id="cursor-glow" aria-hidden="true"></div>
-  <div id="cursor-dot" aria-hidden="true"></div>
+  <canvas id="fairy-canvas" aria-hidden="true"></canvas>
 
   <header class="site-header">
     <a href="#home" class="brand magnetic" aria-label="Voltar ao início">
@@ -104,8 +103,14 @@
           </div>
         </div>
 
-        <div class="floating-tag tag-one">AI & AUTOMATION</div>
-        <div class="floating-tag tag-two">3D EXPERIENCE</div>
+        <div class="floating-tag vfx-tag tag-one">
+          <canvas id="tag-ai-canvas" class="tag-canvas" aria-hidden="true"></canvas>
+          <span class="tag-label">AI &amp; AUTOMATION</span>
+        </div>
+        <div class="floating-tag vfx-tag tag-two">
+          <canvas id="tag-3d-canvas" class="tag-canvas" aria-hidden="true"></canvas>
+          <span class="tag-label">3D EXPERIENCE</span>
+        </div>
       </div>
     </section>
 

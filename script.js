@@ -708,9 +708,9 @@ const trailContext = trailCanvas?.getContext("2d");
 const trailParticles = [];
 
 const trailColors = [
-  "#65f5ff",
-  "#55aaff",
   "#bd8aff",
+  "#d9b8ff",
+  "#ff9bf2",
   "#ffffff"
 ];
 
@@ -826,32 +826,8 @@ if (!isTouchDevice && !prefersReducedMotion) {
   window.addEventListener("resize", resizeTrail);
 
   window.addEventListener("pointermove", (event) => {
-    const now = performance.now();
-
     mouse.targetX = (event.clientX / window.innerWidth - 0.5) * 2;
     mouse.targetY = (event.clientY / window.innerHeight - 0.5) * 2;
-
-    if (now - lastTrailTime < 16) return;
-
-    lastTrailTime = now;
-
-    const x = event.clientX;
-    const y = event.clientY;
-
-    createParticle(x, y);
-
-    if (lastPointerPosition) {
-      const distance = Math.hypot(
-        x - lastPointerPosition.x,
-        y - lastPointerPosition.y
-      );
-
-      if (distance > 20) {
-        createParticle(x, y);
-      }
-    }
-
-    lastPointerPosition = { x, y };
   });
 
   window.addEventListener("pointerdown", (event) => {
@@ -860,41 +836,288 @@ if (!isTouchDevice && !prefersReducedMotion) {
 }
 
 // ======================================================
-// CURSOR PERSONALIZADO
+// FADA (CURSOR) — estilo Navi, roxa
 // ======================================================
 
-const cursorGlow = document.querySelector("#cursor-glow");
-const cursorDot = document.querySelector("#cursor-dot");
+const fairyCanvas = document.querySelector("#fairy-canvas");
+const fairyCtx = fairyCanvas?.getContext("2d");
 
-let cursorX = 0;
-let cursorY = 0;
-let glowX = 0;
-let glowY = 0;
+const fairyPointer = { x: -200, y: -200, lastMove: 0, seen: false };
+const fairy = { x: -200, y: -200, vx: 0, vy: 0, angle: 0, flap: 0 };
+const fairyDust = [];
+const fairyTrail = [];
+const fairyRings = [];
+let fairyFocus = null;
 
-if (!isTouchDevice && !prefersReducedMotion) {
+const FAIRY_COLORS = ["#bd8aff", "#d9b8ff", "#ff9bf2", "#ffffff", "#9a73ff"];
+
+function setFairyFocus(element) {
+  fairyFocus = element;
+  fairyRings.push({ x: fairy.x, y: fairy.y, r: 6, life: 1 });
+}
+
+function clearFairyFocus(element) {
+  if (fairyFocus === element) fairyFocus = null;
+}
+
+function emitFairyDust(x, y, count, burst = false) {
+  for (let i = 0; i < count; i++) {
+    const a = Math.random() * Math.PI * 2;
+    const s = burst ? Math.random() * 3.6 + 0.8 : Math.random() * 0.6 + 0.1;
+
+    fairyDust.push({
+      x: x + (Math.random() - 0.5) * 4,
+      y: y + (Math.random() - 0.5) * 4,
+      vx: Math.cos(a) * s,
+      vy: Math.sin(a) * s + (burst ? 0 : 0.15),
+      size: Math.random() * 2.6 + 1,
+      life: 1,
+      decay: burst ? Math.random() * 0.02 + 0.014 : Math.random() * 0.018 + 0.012,
+      color: FAIRY_COLORS[(Math.random() * FAIRY_COLORS.length) | 0],
+      star: Math.random() < 0.45,
+      rot: Math.random() * Math.PI,
+      spin: (Math.random() - 0.5) * 0.2
+    });
+  }
+
+  if (fairyDust.length > 320) fairyDust.splice(0, fairyDust.length - 320);
+}
+
+function drawFairyStar(ctx, x, y, r, rot) {
+  ctx.beginPath();
+
+  for (let i = 0; i < 8; i++) {
+    const rad = i % 2 === 0 ? r : r * 0.3;
+    const a = rot + (i * Math.PI) / 4;
+    const px = x + Math.cos(a) * rad;
+    const py = y + Math.sin(a) * rad;
+
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+
+  ctx.closePath();
+  ctx.fill();
+}
+
+function drawFairyWing(ctx, side, size, angle) {
+  ctx.save();
+  ctx.rotate(side * angle);
+
+  const cx = side * size * 0.55;
+  const g = ctx.createRadialGradient(side * size * 0.15, 0, 0, cx, 0, size * 0.7);
+  g.addColorStop(0, "rgba(255,255,255,0.9)");
+  g.addColorStop(0.5, "rgba(217,184,255,0.5)");
+  g.addColorStop(1, "rgba(154,115,255,0)");
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.ellipse(cx, -size * 0.1, size * 0.55, size * 0.24, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function renderFairy(now, dt) {
+  const ctx = fairyCtx;
+  const f = dt * 60;
+  const t = now / 1000;
+
+  ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+
+  if (!fairyPointer.seen) return;
+
+  // Alvo: orbita botões/links em foco; senão paira perto do ponteiro.
+  const focus = fairyFocus && fairyFocus.isConnected ? fairyFocus : null;
+  let tx;
+  let ty;
+
+  if (focus) {
+    const r = focus.getBoundingClientRect();
+    const a = t * 3.2;
+    tx = r.left + r.width / 2 + Math.cos(a) * (r.width / 2 + 16);
+    ty = r.top + r.height / 2 + Math.sin(a) * (r.height / 2 + 14);
+  } else {
+    const idle = Math.min((now - fairyPointer.lastMove) / 2500, 1);
+    const wr = 22 + idle * 46;
+    tx = fairyPointer.x + 26 + Math.cos(t * 1.9) * wr;
+    ty = fairyPointer.y - 26 + Math.sin(t * 2.7) * wr * 0.7 + Math.sin(t * 6) * 3;
+  }
+
+  const stiff = focus ? 0.09 : 0.055;
+  fairy.vx += (tx - fairy.x) * stiff * f;
+  fairy.vy += (ty - fairy.y) * stiff * f;
+
+  const damp = Math.pow(0.8, f);
+  fairy.vx *= damp;
+  fairy.vy *= damp;
+  fairy.x += fairy.vx * f;
+  fairy.y += fairy.vy * f;
+
+  const speed = Math.hypot(fairy.vx, fairy.vy);
+  const targetAngle = Math.max(-0.5, Math.min(0.5, fairy.vx * 0.04));
+  fairy.angle += (targetAngle - fairy.angle) * 0.15 * f;
+  fairy.flap += dt * (30 + speed * 1.5);
+
+  // Poeira de fada
+  const dustCount = 1 + (speed > 3 ? 1 : 0) + (speed > 8 ? 1 : 0) + (focus ? 1 : 0);
+  emitFairyDust(fairy.x, fairy.y, dustCount);
+
+  ctx.globalCompositeOperation = "lighter";
+
+  // Rastro (cometa)
+  fairyTrail.push({ x: fairy.x, y: fairy.y });
+  if (fairyTrail.length > 16) fairyTrail.shift();
+
+  ctx.lineCap = "round";
+  for (let i = 1; i < fairyTrail.length; i++) {
+    const k = i / fairyTrail.length;
+    ctx.strokeStyle = `rgba(189,138,255,${k * 0.35})`;
+    ctx.lineWidth = k * 5;
+    ctx.beginPath();
+    ctx.moveTo(fairyTrail[i - 1].x, fairyTrail[i - 1].y);
+    ctx.lineTo(fairyTrail[i].x, fairyTrail[i].y);
+    ctx.stroke();
+  }
+
+  // Partículas
+  for (let i = fairyDust.length - 1; i >= 0; i--) {
+    const p = fairyDust[i];
+
+    p.x += p.vx * f;
+    p.y += p.vy * f;
+    p.vy += 0.02 * f;
+    p.vx *= 0.97;
+    p.rot += p.spin * f;
+    p.life -= p.decay * f;
+
+    if (p.life <= 0) {
+      fairyDust.splice(i, 1);
+      continue;
+    }
+
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    ctx.shadowColor = p.color;
+    ctx.shadowBlur = 10;
+
+    if (p.star) {
+      drawFairyStar(ctx, p.x, p.y, p.size * 2.2 * p.life, p.rot);
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size * p.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  ctx.shadowBlur = 0;
+
+  // Ondas de energia (foco / clique)
+  for (let i = fairyRings.length - 1; i >= 0; i--) {
+    const ring = fairyRings[i];
+
+    ring.r += 2.2 * f;
+    ring.life -= 0.035 * f;
+
+    if (ring.life <= 0) {
+      fairyRings.splice(i, 1);
+      continue;
+    }
+
+    ctx.globalAlpha = ring.life * 0.7;
+    ctx.strokeStyle = "#bd8aff";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.arc(ring.x, ring.y, ring.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.globalAlpha = 1;
+
+  // Corpo da fada
+  ctx.save();
+  ctx.translate(fairy.x, fairy.y);
+  ctx.rotate(fairy.angle);
+
+  const pulse = 0.85 + Math.sin(t * 9) * 0.15;
+  const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 38 * pulse);
+  glow.addColorStop(0, "rgba(189,138,255,0.55)");
+  glow.addColorStop(0.45, "rgba(120,80,255,0.18)");
+  glow.addColorStop(1, "rgba(120,80,255,0)");
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 0, 38 * pulse, 0, Math.PI * 2);
+  ctx.fill();
+
+  const flapSin = Math.sin(fairy.flap);
+  for (const side of [-1, 1]) {
+    drawFairyWing(ctx, side, 17, -0.55 + flapSin * 0.5);
+    drawFairyWing(ctx, side, 11, 0.45 - flapSin * 0.4);
+  }
+
+  const core = ctx.createRadialGradient(0, 0, 0, 0, 0, 8);
+  core.addColorStop(0, "rgba(255,255,255,1)");
+  core.addColorStop(0.5, "rgba(233,216,255,0.85)");
+  core.addColorStop(1, "rgba(189,138,255,0)");
+  ctx.fillStyle = core;
+  ctx.shadowColor = "#bd8aff";
+  ctx.shadowBlur = 14;
+  ctx.beginPath();
+  ctx.arc(0, 0, 8, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+
+  ctx.shadowBlur = 0;
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = "source-over";
+}
+
+if (fairyCtx && !isTouchDevice && !prefersReducedMotion) {
+  function resizeFairy() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    fairyCanvas.width = Math.round(window.innerWidth * dpr);
+    fairyCanvas.height = Math.round(window.innerHeight * dpr);
+    fairyCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  resizeFairy();
+  window.addEventListener("resize", resizeFairy);
+
   window.addEventListener("pointermove", (event) => {
-    cursorX = event.clientX;
-    cursorY = event.clientY;
+    fairyPointer.x = event.clientX;
+    fairyPointer.y = event.clientY;
+    fairyPointer.lastMove = performance.now();
 
-    if (cursorDot) {
-      cursorDot.style.left = `${cursorX}px`;
-      cursorDot.style.top = `${cursorY}px`;
+    if (!fairyPointer.seen) {
+      fairyPointer.seen = true;
+      fairy.x = event.clientX + 40;
+      fairy.y = event.clientY - 40;
     }
   });
 
-  function animateCursor() {
-    glowX += (cursorX - glowX) * 0.18;
-    glowY += (cursorY - glowY) * 0.18;
+  window.addEventListener("pointerdown", (event) => {
+    emitFairyDust(event.clientX, event.clientY, 22, true);
 
-    if (cursorGlow) {
-      cursorGlow.style.left = `${glowX}px`;
-      cursorGlow.style.top = `${glowY}px`;
-    }
+    fairy.vx += (event.clientX - fairy.x) * 0.18;
+    fairy.vy += (event.clientY - fairy.y) * 0.18;
 
-    requestAnimationFrame(animateCursor);
-  }
+    emitFairyDust(fairy.x, fairy.y, 14, true);
+    fairyRings.push({ x: event.clientX, y: event.clientY, r: 4, life: 1 });
+  });
 
-  animateCursor();
+  let fairyLast = performance.now();
+
+  const fairyLoop = (now) => {
+    const dt = Math.min((now - fairyLast) / 1000, 0.05);
+    fairyLast = now;
+
+    renderFairy(now, dt);
+    requestAnimationFrame(fairyLoop);
+  };
+
+  requestAnimationFrame(fairyLoop);
 }
 
 // ======================================================
@@ -908,6 +1131,8 @@ const interactiveElements = document.querySelectorAll(
 interactiveElements.forEach((element) => {
   element.addEventListener("pointerenter", (event) => {
     document.body.classList.add("cursor-hover");
+
+    if (element.matches(".magnetic, .nav-link")) setFairyFocus(element);
 
     if (
       element.classList.contains("interactive-card") &&
@@ -926,6 +1151,7 @@ interactiveElements.forEach((element) => {
 
   element.addEventListener("pointerleave", () => {
     document.body.classList.remove("cursor-hover");
+    clearFairyFocus(element);
   });
 
   element.addEventListener("pointermove", (event) => {
@@ -999,6 +1225,382 @@ if ("IntersectionObserver" in window) {
     element.classList.add("visible");
   });
 }
+
+// ======================================================
+// MINI-CENAS VFX DAS TAGS (AI & AUTOMATION / 3D EXPERIENCE)
+// ======================================================
+
+const tagScenes = [];
+let lastTagTime = 1.5;
+
+// --- AI & AUTOMATION: rede neural 2D com pulsos de dados ---
+function createAiTagScene(canvas) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const layers = [3, 5, 4, 2];
+  const layerColors = ["#65f5ff", "#55aaff", "#55aaff", "#bd8aff"];
+
+  let w = 0;
+  let h = 0;
+  let nodes = [];
+  let links = [];
+  let startLinks = [];
+  const pulses = [];
+  let nextSpawn = 0;
+  let lastT = 0;
+
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const rect = canvas.getBoundingClientRect();
+
+    w = rect.width;
+    h = rect.height;
+    if (!w || !h) return;
+
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const padX = 18;
+    const padY = 14;
+
+    nodes = [];
+    links = [];
+    pulses.length = 0;
+
+    layers.forEach((count, layer) => {
+      for (let i = 0; i < count; i++) {
+        nodes.push({
+          layer,
+          x: padX + ((w - padX * 2) * layer) / (layers.length - 1),
+          y: padY + ((h - padY * 2) * (i + 0.5)) / count,
+          glow: 0,
+          out: []
+        });
+      }
+    });
+
+    nodes.forEach((a) => {
+      nodes.forEach((b) => {
+        if (b.layer === a.layer + 1) {
+          const link = { a, b };
+          links.push(link);
+          a.out.push(link);
+        }
+      });
+    });
+
+    startLinks = links.filter((l) => l.a.layer === 0);
+  }
+
+  function spawn(link) {
+    pulses.push({ link, p: 0, speed: 0.7 + Math.random() * 0.6 });
+  }
+
+  function render(t) {
+    if (!w || !h) return;
+
+    const dt = Math.min(Math.max(t - lastT, 0), 0.05);
+    lastT = t;
+
+    ctx.clearRect(0, 0, w, h);
+
+    if (t >= nextSpawn && startLinks.length) {
+      spawn(startLinks[(Math.random() * startLinks.length) | 0]);
+      nextSpawn = t + 0.22 + Math.random() * 0.25;
+    }
+
+    for (let i = pulses.length - 1; i >= 0; i--) {
+      const p = pulses[i];
+      p.p += p.speed * dt;
+
+      if (p.p >= 1) {
+        p.link.b.glow = 1;
+        const out = p.link.b.out;
+
+        if (out.length && pulses.length < 28) {
+          spawn(out[(Math.random() * out.length) | 0]);
+        }
+
+        pulses.splice(i, 1);
+      }
+    }
+
+    // Varredura
+    const sx = ((t * 0.35) % 1.2 - 0.1) * w;
+    const sg = ctx.createLinearGradient(sx - 14, 0, sx + 14, 0);
+    sg.addColorStop(0, "rgba(101,245,255,0)");
+    sg.addColorStop(0.5, "rgba(101,245,255,0.16)");
+    sg.addColorStop(1, "rgba(101,245,255,0)");
+    ctx.fillStyle = sg;
+    ctx.fillRect(sx - 14, 0, 28, h);
+
+    // Conexões
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = "rgba(101,245,255,0.12)";
+    ctx.beginPath();
+    links.forEach(({ a, b }) => {
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+    });
+    ctx.stroke();
+
+    // Pulsos de dados
+    ctx.lineCap = "round";
+    pulses.forEach((p) => {
+      const { a, b } = p.link;
+      const x = a.x + (b.x - a.x) * p.p;
+      const y = a.y + (b.y - a.y) * p.p;
+      const tp = Math.max(0, p.p - 0.2);
+      const tx = a.x + (b.x - a.x) * tp;
+      const ty = a.y + (b.y - a.y) * tp;
+
+      ctx.strokeStyle = "rgba(189,138,255,0.85)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(x, y);
+      ctx.stroke();
+
+      ctx.fillStyle = "#ffffff";
+      ctx.shadowColor = "#bd8aff";
+      ctx.shadowBlur = 8;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    });
+
+    // Nós
+    nodes.forEach((n) => {
+      n.glow = Math.max(0, n.glow - dt * 2.2);
+      const color = layerColors[n.layer];
+
+      ctx.fillStyle = color;
+      ctx.shadowColor = color;
+      ctx.shadowBlur = 6 + n.glow * 12;
+      ctx.beginPath();
+      ctx.arc(n.x, n.y, 2.4 + n.glow * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (n.glow > 0.1) {
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = color;
+        ctx.globalAlpha = n.glow * 0.6;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, 5 + (1 - n.glow) * 6, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    });
+
+    ctx.shadowBlur = 0;
+  }
+
+  return { resize, render, visible: false };
+}
+
+// --- 3D EXPERIENCE: mini-cena Three.js com wireframe, shader e partículas ---
+function createThreeTagScene(canvas) {
+  let tagRenderer;
+
+  try {
+    tagRenderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  } catch (error) {
+    console.warn("Mini-cena 3D indisponível:", error);
+    return null;
+  }
+
+  tagRenderer.setClearColor(0x000000, 0);
+
+  const tagScene = new THREE.Scene();
+  const tagCamera = new THREE.PerspectiveCamera(45, 1.75, 0.1, 50);
+  tagCamera.position.z = 5.8;
+
+  const group = new THREE.Group();
+  tagScene.add(group);
+
+  const ico = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(1.15, 1),
+    new THREE.MeshBasicMaterial({
+      color: 0x65f5ff,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.75
+    })
+  );
+
+  const core = new THREE.Mesh(
+    new THREE.OctahedronGeometry(0.55, 0),
+    new THREE.MeshBasicMaterial({ color: 0xbd8aff, wireframe: true })
+  );
+
+  // Casca com brilho (fresnel)
+  const shell = new THREE.Mesh(
+    new THREE.SphereGeometry(1.4, 32, 32),
+    new THREE.ShaderMaterial({
+      uniforms: { glowColor: { value: new THREE.Color(0xbd8aff) } },
+      vertexShader: `
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          vNormal = normalize(normalMatrix * normal);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vView = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform vec3 glowColor;
+        varying vec3 vNormal;
+        varying vec3 vView;
+        void main() {
+          float f = pow(1.0 - abs(dot(vNormal, vView)), 2.5);
+          gl_FragColor = vec4(glowColor * f * 1.6, f);
+        }
+      `,
+      transparent: true,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+
+  // Anel orbital com satélite
+  const tilt = new THREE.Group();
+  tilt.rotation.set(1.1, 0.3, 0);
+  const spin = new THREE.Group();
+  tilt.add(spin);
+
+  spin.add(
+    new THREE.Mesh(
+      new THREE.TorusGeometry(1.8, 0.012, 8, 96),
+      new THREE.MeshBasicMaterial({ color: 0xbd8aff })
+    )
+  );
+
+  const satellite = new THREE.Mesh(
+    new THREE.SphereGeometry(0.07, 12, 12),
+    new THREE.MeshBasicMaterial({ color: 0xffffff })
+  );
+  satellite.position.set(1.8, 0, 0);
+  spin.add(satellite);
+
+  // Partículas
+  const count = 90;
+  const positions = new Float32Array(count * 3);
+
+  for (let i = 0; i < count; i++) {
+    const r = 2 + Math.random() * 0.6;
+    const theta = Math.random() * Math.PI * 2;
+    const phi = Math.acos(2 * Math.random() - 1);
+
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta);
+    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta);
+    positions[i * 3 + 2] = r * Math.cos(phi);
+  }
+
+  const pointsGeometry = new THREE.BufferGeometry();
+  pointsGeometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+
+  const points = new THREE.Points(
+    pointsGeometry,
+    new THREE.PointsMaterial({
+      color: 0x65f5ff,
+      size: 0.045,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+
+  group.add(ico, core, shell, tilt, points);
+
+  function resize() {
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+
+    tagRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    tagRenderer.setSize(rect.width, rect.height, false);
+    tagCamera.aspect = rect.width / rect.height;
+    tagCamera.updateProjectionMatrix();
+  }
+
+  function render(t) {
+    group.rotation.y = t * 0.5 + mouse.x * 0.4;
+    group.rotation.x = Math.sin(t * 0.6) * 0.15 + mouse.y * 0.25;
+
+    ico.rotation.x = t * 0.35;
+    core.rotation.set(-t * 0.8, -t * 0.5, 0);
+    core.scale.setScalar(1 + Math.sin(t * 3) * 0.12);
+
+    spin.rotation.z = t * 1.1;
+    points.rotation.y = -t * 0.15;
+
+    tagRenderer.render(tagScene, tagCamera);
+  }
+
+  return { resize, render, visible: false };
+}
+
+function initTagScenes() {
+  const definitions = [
+    ["#tag-ai-canvas", createAiTagScene],
+    ["#tag-3d-canvas", createThreeTagScene]
+  ];
+
+  definitions.forEach(([selector, factory]) => {
+    const canvas = document.querySelector(selector);
+    if (!canvas) return;
+
+    let scene = null;
+
+    try {
+      scene = factory(canvas);
+    } catch (error) {
+      console.warn("Falha na mini-cena:", selector, error);
+    }
+
+    if (!scene) return;
+
+    scene.resize();
+    scene.render(lastTagTime);
+    tagScenes.push(scene);
+
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => {
+        scene.resize();
+        scene.render(lastTagTime);
+      }).observe(canvas);
+    }
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => {
+        scene.visible = entry.isIntersecting;
+      }).observe(canvas);
+    } else {
+      scene.visible = true;
+    }
+  });
+
+  if (!tagScenes.length || prefersReducedMotion) return;
+
+  const tagLoop = (now) => {
+    lastTagTime = now / 1000;
+
+    tagScenes.forEach((scene) => {
+      if (scene.visible) scene.render(lastTagTime);
+    });
+
+    requestAnimationFrame(tagLoop);
+  };
+
+  requestAnimationFrame(tagLoop);
+}
+
+initTagScenes();
 
 // ======================================================
 // NAVEGAÇÃO ATIVA

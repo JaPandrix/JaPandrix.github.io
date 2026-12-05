@@ -105,49 +105,6 @@ a:focus-visible {
   pointer-events: none;
 }
 
-#cursor-glow,
-#cursor-dot {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 160;
-  pointer-events: none;
-  border-radius: 50%;
-  transform: translate(-50%, -50%);
-}
-
-#cursor-glow {
-  width: 38px;
-  height: 38px;
-  border: 1px solid rgba(101, 245, 255, 0.65);
-  background: rgba(101, 245, 255, 0.07);
-  box-shadow:
-    0 0 18px rgba(101, 245, 255, 0.3),
-    inset 0 0 14px rgba(101, 245, 255, 0.15);
-  transition:
-    width 0.25s ease,
-    height 0.25s ease,
-    border-color 0.25s ease,
-    background 0.25s ease;
-}
-
-#cursor-dot {
-  width: 5px;
-  height: 5px;
-  background: var(--cyan);
-  box-shadow: 0 0 12px var(--cyan);
-}
-
-body.cursor-hover #cursor-glow {
-  width: 76px;
-  height: 76px;
-  border-color: var(--purple);
-  background: rgba(189, 138, 255, 0.1);
-  box-shadow:
-    0 0 30px rgba(189, 138, 255, 0.35),
-    inset 0 0 20px rgba(101, 245, 255, 0.2);
-}
-
 .site-header {
   position: fixed;
   top: 0;
@@ -506,13 +463,13 @@ body.cursor-hover #cursor-glow {
 }
 
 .tag-one {
-  top: 18%;
+  top: 6%;
   right: -3%;
   animation: float 5s ease-in-out infinite;
 }
 
 .tag-two {
-  bottom: 19%;
+  bottom: 6%;
   left: -5%;
   animation: float 6s ease-in-out infinite reverse;
 }
@@ -984,8 +941,7 @@ body.cursor-hover #cursor-glow {
 }
 
 @media (pointer: coarse) {
-  #cursor-glow,
-  #cursor-dot,
+  #fairy-canvas,
   #vfx-trail {
     display: none;
   }
@@ -1184,4 +1140,56 @@ body.cursor-hover #cursor-glow {
   border-color: transparent;
   box-shadow: none;
   animation: none;
+}
+
+
+/* ===== Fada (cursor) ===== */
+#fairy-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 170;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* ===== Tags com mini-cenas VFX ===== */
+.vfx-tag {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 176px;
+  padding: 8px 8px 10px;
+}
+
+.tag-canvas {
+  display: block;
+  width: 100%;
+  height: 96px;
+  border: 1px solid rgba(101, 245, 255, 0.16);
+  border-radius: 4px;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(189, 138, 255, 0.14), transparent 70%),
+    rgba(4, 12, 22, 0.75);
+}
+
+.tag-label {
+  text-align: center;
+}
+
+@media (max-width: 620px) {
+  .vfx-tag {
+    width: 128px;
+    padding: 6px 6px 8px;
+  }
+
+  .tag-canvas {
+    height: 70px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #fairy-canvas {
+    display: none;
+  }
 }
