@@ -368,60 +368,12 @@ a:focus-visible {
 
 .hero-visual {
   position: relative;
-  min-height: 450px;
-  display: grid;
-  place-items: center;
-  perspective: 1000px;
-}
-
-.holo-frame.atom-stage {
-  position: relative;
-  width: min(390px, 100%);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  overflow: visible;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  backdrop-filter: none;
-}
-
-.holo-core.atom-core {
-  position: relative;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  display: block;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  overflow: visible;
-  cursor: grab;
-  touch-action: pan-y;
-}
-
-.holo-core.atom-core:active { cursor: grabbing; }
-
-.holo-frame.atom-stage::before,
-.holo-frame.atom-stage::after,
-.holo-core.atom-core::before,
-.holo-core.atom-core::after {
-  content: none !important;
-  display: none !important;
-}
-
-#atom-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-  outline: none;
-  background: transparent;
-  filter: drop-shadow(0 0 9px rgba(101, 245, 255, 0.16))
-          drop-shadow(0 0 15px rgba(125, 91, 255, 0.10));
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
 }
 
 .holo-caption {
@@ -448,7 +400,7 @@ a:focus-visible {
 }
 
 .floating-tag {
-  position: absolute;
+  position: relative;
   z-index: 5;
   padding: 9px 13px;
   border: 1px solid rgba(101, 245, 255, 0.3);
@@ -463,14 +415,14 @@ a:focus-visible {
 }
 
 .tag-one {
-  top: 6%;
-  right: -3%;
+  align-self: flex-end;
+  margin-right: 8%;
   animation: float 5s ease-in-out infinite;
 }
 
 .tag-two {
-  bottom: 6%;
-  left: -5%;
+  align-self: flex-start;
+  margin-left: 8%;
   animation: float 6s ease-in-out infinite reverse;
 }
 
@@ -1050,10 +1002,6 @@ a:focus-visible {
     min-height: 320px;
   }
 
-  .holo-frame.atom-stage {
-    width: min(300px, 90%);
-  }
-
   .floating-tag {
     font-size: 7px;
   }
@@ -1133,15 +1081,6 @@ a:focus-visible {
     transform: none;
   }
 }
-/* Átomo: remove a caixa (box-shadow/animação) herdada de .interactive-card */
-.holo-frame.atom-stage,
-.holo-frame.atom-stage:hover,
-.holo-frame.atom-stage.crystal-hit {
-  border-color: transparent;
-  box-shadow: none;
-  animation: none;
-}
-
 
 /* ===== Fada (cursor) ===== */
 #fairy-canvas {
@@ -1162,7 +1101,7 @@ a:focus-visible {
   padding: 8px 8px 10px;
 }
 
-.tag-canvas {
+.tag-art {
   display: block;
   width: 100%;
   height: 96px;
@@ -1183,7 +1122,7 @@ a:focus-visible {
     padding: 6px 6px 8px;
   }
 
-  .tag-canvas {
+  .tag-art {
     height: 70px;
   }
 }
